@@ -59,9 +59,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
             {this.state.error && (
               <div className="mt-4 p-4 rounded-xl bg-slate-950/80 border border-slate-800 text-xs font-mono text-rose-300 overflow-x-auto">
-                <p className="font-bold">{this.state.error.name}: {this.state.error.message}</p>
+                <p className="font-bold break-words">{this.state.error.name}: {this.state.error.message}</p>
                 {this.state.error.stack && (
-                  <pre className="mt-2 text-[10px] text-slate-500 whitespace-pre-wrap max-h-36 overflow-y-auto">
+                  <pre className="mt-2 text-[10px] text-slate-500 whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
                     {this.state.error.stack}
                   </pre>
                 )}

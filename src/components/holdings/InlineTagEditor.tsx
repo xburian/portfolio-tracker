@@ -28,13 +28,13 @@ export const InlineTagEditor: React.FC<InlineTagEditorProps> = ({ holdingId, tag
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
         <button
-          className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800/80 transition-colors"
+          className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-mono text-slate-400 hover:text-slate-200 hover:bg-slate-800 border border-slate-800/80 transition-colors max-w-[130px]"
           title="Upravit štítky"
         >
-          <Tag className="w-3 h-3 text-indigo-400" />
-          <span>{tags.length > 0 ? tags[0] : 'Přidat štítek'}</span>
+          <Tag className="w-3 h-3 text-indigo-400 shrink-0" />
+          <span className="truncate">{tags.length > 0 ? tags[0] : 'Přidat štítek'}</span>
           {tags.length > 1 && (
-            <span className="text-[10px] text-slate-500 font-bold">+{tags.length - 1}</span>
+            <span className="text-[10px] text-slate-500 font-bold shrink-0">+{tags.length - 1}</span>
           )}
         </button>
       </Popover.Trigger>
@@ -55,9 +55,9 @@ export const InlineTagEditor: React.FC<InlineTagEditorProps> = ({ holdingId, tag
             {tags.map((t) => (
               <span
                 key={t}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-500/20"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 max-w-full"
               >
-                <span>#{t}</span>
+                <span className="truncate max-w-[180px]">#{t}</span>
                 <button
                   onClick={() => handleRemoveTag(t)}
                   className="hover:text-rose-400 ml-0.5"

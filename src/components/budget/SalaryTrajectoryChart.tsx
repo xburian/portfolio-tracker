@@ -180,17 +180,17 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
   const hasUnsavedChanges = Math.abs(simulatedIncreasePct - initialAnnualIncreasePercentage) > 0.05;
 
   return (
-    <div className="flex flex-col gap-4 p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl backdrop-blur-md">
+    <div className="flex flex-col gap-4 p-5 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xl backdrop-blur-md overflow-hidden">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
+        <div className="flex items-start sm:items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
             <TrendingUp className="w-4 h-4" />
           </div>
-          <div>
-            <h4 className="text-sm font-bold text-white flex items-center gap-2">
+          <div className="min-w-0">
+            <h4 className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
               <span>Vývoj čisté mzdy v čase</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono whitespace-nowrap">
                 +{simulatedIncreasePct.toFixed(1)} % ročně
               </span>
             </h4>
@@ -221,7 +221,7 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
           </div>
 
           {/* Mode Switcher */}
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
             <button
               type="button"
               onClick={() => setViewMode('monthly')}
@@ -262,7 +262,7 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
       {/* Interactive Career Escalator Slider Bar */}
       <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex flex-col gap-2.5">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span className="font-semibold text-slate-200">
               Simulace roční valorizace mzdy (% p.a.):
@@ -527,9 +527,9 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
 
       {/* Detailed Snapshot Card for Active / Hovered Year */}
       {activeCoord && (
-        <div className="p-4 rounded-xl bg-slate-950/90 border border-slate-800 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono text-xs">
+        <div className="p-4 rounded-xl bg-slate-950/90 border border-slate-800 shadow-2xl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 font-mono text-xs">
           {/* 1. Období a čistá mzda */}
-          <div>
+          <div className="min-w-0">
             <div className="text-[11px] text-slate-400 mb-0.5">
               {activeCoord.point.year === 0 ? 'Výchozí stav (Dnes)' : `${activeCoord.point.year}. rok kariéry`}
             </div>
@@ -550,7 +550,7 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
           </div>
 
           {/* 2. Reálná kupní síla po inflaci */}
-          <div className="border-l border-slate-800/80 pl-3">
+          <div className="border-t pt-3 sm:border-t-0 sm:pt-0 xl:border-l xl:pl-3 border-slate-800/80 min-w-0">
             <div className="text-[11px] text-amber-400 font-semibold mb-0.5">
               Reálná kupní síla (při 2.5% inflaci):
             </div>
@@ -568,7 +568,7 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
           </div>
 
           {/* 3. Roční příjem celkem */}
-          <div className="border-l border-slate-800/80 pl-3">
+          <div className="border-t pt-3 xl:border-t-0 xl:pt-0 xl:border-l xl:pl-3 border-slate-800/80 min-w-0">
             <div className="text-[11px] text-indigo-400 font-semibold mb-0.5">
               Roční příjem celkem v tomto roce:
             </div>
@@ -583,7 +583,7 @@ export const SalaryTrajectoryChart: React.FC<SalaryTrajectoryChartProps> = ({
           </div>
 
           {/* 4. Kumulativní výdělek */}
-          <div className="border-l border-slate-800/80 pl-3">
+          <div className="border-t pt-3 xl:border-t-0 xl:pt-0 xl:border-l xl:pl-3 border-slate-800/80 min-w-0">
             <div className="text-[11px] text-slate-400 mb-0.5">
               Kumulativně vyděláno odteď:
             </div>

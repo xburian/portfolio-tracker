@@ -200,8 +200,8 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({ valuations }) => {
                           {isCash ? <Coins className="w-4 h-4" /> : holding.rawTicker.slice(0, 3)}
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-slate-100 font-mono text-sm">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-slate-100 font-mono text-sm whitespace-nowrap">
                               {holding.rawTicker}
                             </span>
                             <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
@@ -230,10 +230,10 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({ valuations }) => {
                     {/* 2. Weight bar */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <span className="text-slate-200 font-medium">
+                        <span className="text-slate-200 font-medium whitespace-nowrap">
                           {(v.weightInPortfolio).toFixed(1)}%
                         </span>
-                        <div className="w-16 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                        <div className="w-16 bg-slate-800 h-1.5 rounded-full overflow-hidden shrink-0">
                           <div
                             style={{ width: `${Math.min(100, v.weightInPortfolio * 2.5)}%` }}
                             className={`${isCash ? 'bg-amber-500' : 'bg-indigo-500'} h-full rounded-full`}
@@ -256,8 +256,8 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({ valuations }) => {
                           </>
                         ) : (
                           <>
-                            <span className="font-medium">{v.quantity} ks</span>
-                            <div className="text-[11px] text-slate-500 font-sans">
+                            <span className="font-medium whitespace-nowrap">{v.quantity} ks</span>
+                            <div className="text-[11px] text-slate-500 font-sans whitespace-nowrap">
                               průměr: <MoneyDisplay amount={holding.averageOpenPrice} currency={holding.instrumentCurrency} />
                             </div>
                           </>
@@ -327,10 +327,10 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({ valuations }) => {
                             ? `Další odemčení za ${timeStatus.daysToNextUnlock} dní (${timeStatus.nextUnlockQuantity} ks)`
                             : 'Všechny loty splnily 3letý časový test dle § 4 ZDP'
                         }
-                        maxWidthClass="max-w-[120px]"
+                        maxWidthClass="max-w-[160px]"
                       >
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${
                             isCash
                               ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
                               : isExempt
@@ -382,7 +382,7 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({ valuations }) => {
             z <span className="font-semibold text-slate-100">{totalItems}</span> pozic
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             {/* Page Size Selector */}
             <div className="flex items-center gap-1.5 font-sans">
               <span className="text-slate-500 text-[11px]">Na stránku:</span>
@@ -408,7 +408,7 @@ export const HoldingsTable: React.FC<HoldingsTableProps> = ({ valuations }) => {
 
             {/* Page Buttons */}
             {totalPages > 1 && (
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={validCurrentPage === 1}

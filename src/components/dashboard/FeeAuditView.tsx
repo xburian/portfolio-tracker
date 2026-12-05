@@ -38,9 +38,9 @@ export const FeeAuditView: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* 4 KPI Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {/* 1. Celkové zaplacené poplatky */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Celkové poplatky</span>
             <Receipt className="w-3.5 h-3.5 text-rose-400" />
@@ -56,7 +56,7 @@ export const FeeAuditView: React.FC = () => {
         </div>
 
         {/* 2. Přímé poplatky brokerům */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Komise brokerům</span>
             <DollarSign className="w-3.5 h-3.5 text-amber-400" />
@@ -72,7 +72,7 @@ export const FeeAuditView: React.FC = () => {
         </div>
 
         {/* 3. Měnový spread drag */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>FX Spread Drag</span>
             <ArrowRightLeft className="w-3.5 h-3.5 text-cyan-400" />
@@ -88,7 +88,7 @@ export const FeeAuditView: React.FC = () => {
         </div>
 
         {/* 4. Složená ztráta za 20 let (Opportunity Cost) */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Ztráta za 20 let (8% p.a.)</span>
             <TrendingDown className="w-3.5 h-3.5 text-rose-400" />
@@ -105,8 +105,8 @@ export const FeeAuditView: React.FC = () => {
       </div>
 
       {/* Visual Fee Breakdown Bar */}
-      <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
+      <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col gap-4 min-w-0 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold text-slate-200">
               Rozpad nákladů a poplatků
@@ -137,7 +137,7 @@ export const FeeAuditView: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded bg-amber-500 inline-block" />
             <span>Přímé komise brokerů ({commPercent} %)</span>
@@ -157,7 +157,7 @@ export const FeeAuditView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-          <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/90 flex flex-col gap-1.5">
+          <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/90 flex flex-col gap-1.5 min-w-0">
             <div className="flex items-center gap-1.5 text-emerald-400 font-semibold text-xs">
               <CheckCircle className="w-3.5 h-3.5" />
               <span>Multi-měnové podúčty</span>
@@ -167,7 +167,7 @@ export const FeeAuditView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/90 flex flex-col gap-1.5">
+          <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/90 flex flex-col gap-1.5 min-w-0">
             <div className="flex items-center gap-1.5 text-emerald-400 font-semibold text-xs">
               <CheckCircle className="w-3.5 h-3.5" />
               <span>Akumulační ETF (Acc)</span>
@@ -177,7 +177,7 @@ export const FeeAuditView: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/90 flex flex-col gap-1.5">
+          <div className="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800/90 flex flex-col gap-1.5 min-w-0">
             <div className="flex items-center gap-1.5 text-cyan-400 font-semibold text-xs">
               <Sparkles className="w-3.5 h-3.5" />
               <span>DIP daňová kompenzace</span>

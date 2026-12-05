@@ -112,31 +112,31 @@ export const BudgetPlanner: React.FC = () => {
         </div>
       )}
       {/* 1. Hlavní KPI přehled cashflow */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Čistá mzda + výplata 15. */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col justify-between">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Čistá mzda z práce</span>
-              <span className="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[11px] font-semibold">
+            <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider min-w-0 truncate">Čistá mzda z práce</span>
+              <span className="px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[11px] font-semibold shrink-0 whitespace-nowrap">
                 Výplata {salaryConfig.paydayDayOfMonth}.
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl font-bold text-white">
+            <div className="text-xl xl:text-2xl font-bold text-white tabular-nums">
               {formatCurrency(snapshot.monthlyNetSalaryCZK, displayCurrency)}
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-400 mt-1">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-slate-400 mt-1">
               <span className="flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+                <Calendar className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                 <span>Do výplaty zbývá: <strong className="text-white">{snapshot.daysUntilPayday} dní</strong></span>
               </span>
-              <span className="text-emerald-400 font-mono text-[11px] font-semibold">
+              <span className="text-emerald-400 font-mono text-[11px] font-semibold whitespace-nowrap">
                 +{salaryConfig.annualIncreasePercentage.toFixed(1)} %/rok
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-slate-800/60 flex items-center justify-between font-mono">
+            <div className="text-[11px] text-slate-400 mt-1.5 pt-1.5 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-1 font-mono">
               <span className="text-slate-500">Za 5 let:</span>
-              <span className="text-emerald-300 font-semibold">
+              <span className="text-emerald-300 font-semibold whitespace-nowrap">
                 {formatCurrency(fiveYearSalary, displayCurrency)}/měs (+{fiveYearGrowthPct} %)
               </span>
             </div>
@@ -155,14 +155,14 @@ export const BudgetPlanner: React.FC = () => {
         </div>
 
         {/* Měsíční výdaje */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Měsíční výdaje</span>
-            <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[11px] font-semibold">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider min-w-0 truncate">Měsíční výdaje</span>
+            <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[11px] font-semibold shrink-0 whitespace-nowrap">
               {expenses.length} kategorií
             </span>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-rose-400">
+          <div className="text-xl xl:text-2xl font-bold text-rose-400 tabular-nums">
             -{formatCurrency(snapshot.totalMonthlyExpensesCZK, displayCurrency)}
           </div>
           <p className="text-xs text-slate-400 mt-1">
@@ -171,14 +171,14 @@ export const BudgetPlanner: React.FC = () => {
         </div>
 
         {/* Volná investiční kapacita */}
-        <div className="bg-gradient-to-br from-slate-900/80 to-emerald-950/20 border border-emerald-500/30 rounded-2xl p-5 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Investiční kapacita</span>
-            <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+        <div className="bg-gradient-to-br from-slate-900/80 to-emerald-950/20 border border-emerald-500/30 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400 min-w-0 truncate">Investiční kapacita</span>
+            <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-400">
+          <div className="text-xl xl:text-2xl font-bold text-emerald-400 tabular-nums">
             +{formatCurrency(snapshot.netInvestableCapacityCZK, displayCurrency)} <span className="text-xs font-normal text-slate-400">/ měs</span>
           </div>
           <p className="text-xs text-slate-300 mt-1">
@@ -187,13 +187,13 @@ export const BudgetPlanner: React.FC = () => {
         </div>
 
         {/* Míra úspor (Savings Rate) */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col justify-between">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
-            <div className="flex items-center justify-between text-slate-400 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider">Míra úspor (Savings Rate)</span>
-              <Sparkles className="w-4 h-4 text-amber-400" />
+            <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider min-w-0 truncate">Míra úspor (Savings Rate)</span>
+              <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
             </div>
-            <div className="text-2xl sm:text-3xl font-bold text-white">
+            <div className="text-xl xl:text-2xl font-bold text-white tabular-nums">
               {snapshot.savingsRatePercentage.toFixed(1)} %
             </div>
             <p className="text-xs text-slate-400 mt-1">
@@ -226,11 +226,11 @@ export const BudgetPlanner: React.FC = () => {
       )}
 
       {/* 2. Dvě sekce: Mzda & Kariérní eskalátor vlevo, Výdaje vpravo */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Karta Mzdy a Kariérního růstu */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm space-y-5 min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h3 className="text-base font-semibold text-white">Zaměstnání, Mzda & Kariérní růst</h3>
               <p className="text-xs text-slate-400">Parametry pravidelného příjmu a roční valorizace</p>
             </div>
@@ -242,7 +242,7 @@ export const BudgetPlanner: React.FC = () => {
                   setTempIncrease(salaryConfig.annualIncreasePercentage);
                   setIsEditingSalary(true);
                 }}
-                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors shrink-0 whitespace-nowrap"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Upravit mzdu</span>
@@ -250,7 +250,7 @@ export const BudgetPlanner: React.FC = () => {
             ) : (
               <button
                 onClick={handleSaveSalary}
-                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors"
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors shrink-0 whitespace-nowrap"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>Uložit</span>
@@ -292,8 +292,8 @@ export const BudgetPlanner: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-3 p-4 rounded-xl bg-slate-800/40 border border-slate-800 text-xs">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-slate-800/40 border border-slate-800 text-xs">
+              <div className="min-w-0">
                 <span className="text-slate-400 block mb-0.5">Základní čistá mzda</span>
                 <span className="text-sm font-bold text-white">{formatCurrency(salaryConfig.baseMonthlyNetSalaryCZK, displayCurrency)}</span>
               </div>
@@ -359,12 +359,12 @@ export const BudgetPlanner: React.FC = () => {
 
             <div className="space-y-2">
               {(salaryConfig.bonuses || []).map((b) => (
-                <div key={b.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/40 border border-slate-800/60 text-xs">
-                  <div>
-                    <span className="font-semibold text-white">{b.name}</span>
-                    <span className="text-slate-400 text-[11px] ml-2">Vypláceno v {b.month}. měsíci</span>
+                <div key={b.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/40 border border-slate-800/60 text-xs min-w-0">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-semibold text-white truncate block">{b.name}</span>
+                    <span className="text-slate-400 text-[11px]">Vypláceno v {b.month}. měsíci</span>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     <span className="font-bold text-emerald-400">+{formatCurrency(b.amountNetCZK, displayCurrency)}</span>
                     <button
                       onClick={() => handleRemoveBonus(b.id)}
@@ -383,15 +383,15 @@ export const BudgetPlanner: React.FC = () => {
         </div>
 
         {/* Karta Pravidelných výdajů */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-6 backdrop-blur-sm space-y-5 min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h3 className="text-base font-semibold text-white">Pravidelné měsíční výdaje</h3>
               <p className="text-xs text-slate-400">Nájem, energie, jídlo, internet a služby</p>
             </div>
             <button
               onClick={() => setIsAddingExpense(!isAddingExpense)}
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors"
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-colors shrink-0 whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Přidat výdaj</span>
@@ -423,7 +423,7 @@ export const BudgetPlanner: React.FC = () => {
                   />
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
                 <label className="flex items-center gap-2 cursor-pointer text-slate-300">
                   <input
                     type="checkbox"
@@ -454,21 +454,21 @@ export const BudgetPlanner: React.FC = () => {
 
           <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
             {expenses.map((exp) => (
-              <div key={exp.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-800/40 border border-slate-800/80 text-xs hover:border-slate-700 transition-colors">
-                <div className="flex items-center gap-2.5">
+              <div key={exp.id} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-800/40 border border-slate-800/80 text-xs hover:border-slate-700 transition-colors min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div
-                    className="w-2.5 h-2.5 rounded-full"
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: exp.colorHex || (exp.isEssential ? '#EF4444' : '#8B5CF6') }}
                   />
-                  <div>
-                    <span className="font-semibold text-white">{exp.name}</span>
-                    <span className="text-[10px] text-slate-400 block">
+                  <div className="min-w-0 flex-1">
+                    <span className="font-semibold text-white truncate block">{exp.name}</span>
+                    <span className="text-[10px] text-slate-400 block truncate">
                       {exp.isEssential ? 'Mandatorní' : 'Zbytný'} {exp.annualInflationPercentage ? `• Inflace ${exp.annualInflationPercentage}%` : ''}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 shrink-0">
                   <span className="font-bold text-rose-400">
                     -{formatCurrency(exp.monthlyAmountCZK, displayCurrency)}
                   </span>
@@ -510,7 +510,7 @@ export const BudgetPlanner: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('projection')}
-          className="whitespace-nowrap px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-lg shadow-indigo-600/30 flex items-center gap-2 group self-stretch sm:self-auto justify-center"
+          className="sm:whitespace-nowrap text-center px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition-all shadow-lg shadow-indigo-600/30 flex items-center gap-2 group self-stretch sm:self-auto justify-center"
         >
           <span>Otevřít zobrazení trajektorie</span>
           <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
