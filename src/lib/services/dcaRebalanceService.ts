@@ -211,8 +211,11 @@ export class DcaRebalanceService {
       // Handle integer rounding discrepancy (Largest Remainder Hare-Niemeyer)
       const diff = C - allocatedTotal;
       if (diff !== 0 && withLevels.length > 0) {
-        // Adjust the asset with highest allocation
-        withLevels[0].item.allocatedDepositCZK += diff;
+        // Adjust the asset with highest allocation, clamped >= 0
+        withLevels[0].item.allocatedDepositCZK = Math.max(
+          0,
+          withLevels[0].item.allocatedDepositCZK + diff
+        );
       }
     }
 

@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import { clearAllTablesForSessionReset, setDbAuthWriteAllowed } from '@/lib/db';
+import { apiFetch, registerAuthBridge } from '@/lib/services/apiClient';
+import { CurrencyService } from '@/lib/services/currencyService';
 
 export type UserRole = 'admin' | 'user' | 'viewer';
 
@@ -13,44 +16,110 @@ export interface UserPublic {
 }
 
 export interface StorageStatus {
-  type: 'memory' | 'redis';
+  type: 'memory' | 'redis' | 'upstash';
   connected: boolean;
-  details?: string;
-  keysCount?: number;
+  namespace?: string;
   entityBreakdown?: Record<string, number>;
   portfolioKeysCount?: number;
+  syncedAt?: string | null;
 }
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
+
+export const LAST_AUTH_USER_KEY = 'pt_last_auth_user_id';
+export const ACTIVE_PROFILE_KEY = 'active_profile_id';
 
 interface AuthState {
   user: UserPublic | null;
   accessToken: string | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
+  isAuthInitialized: boolean;
+  isSubmitting: boolean;
   storageStatus: StorageStatus | null;
+  sampleFilesAvailable: boolean;
+  authSessionEpoch: number;
+  syncStatus: SyncStatus;
+  lastSyncError: string | null;
+  syncBlocked: boolean;
   error: string | null;
 
   initAuth: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, name?: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  forceLogoutLocal: () => Promise<void>;
   refreshTokens: () => Promise<boolean>;
   fetchStorageStatus: () => Promise<void>;
+  setSyncState: (status: SyncStatus, error?: string | null) => void;
+  setSyncBlocked: (blocked: boolean) => void;
   clearError: () => void;
+}
+
+let inFlightInitAuth: Promise<void> | null = null;
+let inFlightRefreshTokens: Promise<boolean> | null = null;
+let authChannel: BroadcastChannel | null = null;
+
+async function wipeClientSessionData(): Promise<void> {
+  setDbAuthWriteAllowed(false);
+
+  try {
+    const { ServerSyncService } = await import('@/lib/services/serverSyncService');
+    ServerSyncService.cancelPendingPush();
+    ServerSyncService.resetSyncMeta();
+  } catch {
+    // ignore
+  }
+
+  try {
+    await clearAllTablesForSessionReset();
+  } catch {
+    // ignore if IndexedDB not open
+  }
+
+  try {
+    const { usePortfolioStore } = await import('@/lib/stores/usePortfolioStore');
+    usePortfolioStore.getState().resetStore();
+  } catch {
+    // ignore
+  }
+
+  try {
+    const { useBudgetStore } = await import('@/lib/stores/useBudgetStore');
+    useBudgetStore.getState().resetStore();
+  } catch {
+    // ignore
+  }
+
+  CurrencyService.resetForTests();
+
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(ACTIVE_PROFILE_KEY);
+    localStorage.removeItem(LAST_AUTH_USER_KEY);
+  }
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   accessToken: null,
   isAuthenticated: false,
-  isLoading: true,
+  isAuthInitialized: false,
+  isSubmitting: false,
   storageStatus: null,
+  sampleFilesAvailable: false,
+  authSessionEpoch: 0,
+  syncStatus: 'idle',
+  lastSyncError: null,
+  syncBlocked: false,
   error: null,
 
   clearError: () => set({ error: null }),
+  setSyncState: (syncStatus, lastSyncError = null) => set({ syncStatus, lastSyncError }),
+  setSyncBlocked: (syncBlocked) => set({ syncBlocked }),
 
   fetchStorageStatus: async () => {
+    if (!get().isAuthenticated) return;
     try {
-      const res = await fetch('/api/auth/status');
+      const res = await apiFetch('/api/auth/status');
       if (res.ok) {
         const data = await res.json();
         set({
@@ -58,7 +127,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             ...data.storage,
             entityBreakdown: data.entityBreakdown,
             portfolioKeysCount: data.portfolioKeysCount,
+            syncedAt: data.syncedAt || null,
           },
+          sampleFilesAvailable: Boolean(data.sampleFilesAvailable),
         });
       }
     } catch {
@@ -67,34 +138,57 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initAuth: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      // 1. Fetch current authenticated user via session cookie or bearer token
-      const res = await fetch('/api/auth/me', {
-        headers: get().accessToken ? { Authorization: `Bearer ${get().accessToken}` } : {},
-      });
+    if (inFlightInitAuth) return inFlightInitAuth;
 
-      if (res.ok) {
-        const data = await res.json();
-        set({ user: data.user, isAuthenticated: true, isLoading: false });
-      } else {
-        // Try refreshing with refresh token cookie
-        const refreshed = await get().refreshTokens();
-        if (!refreshed) {
-          set({ user: null, isAuthenticated: false, accessToken: null, isLoading: false });
+    inFlightInitAuth = (async () => {
+      try {
+        const res = await apiFetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setDbAuthWriteAllowed(true);
+          set((s) => ({
+            user: data.user,
+            isAuthenticated: true,
+            isAuthInitialized: true,
+            syncBlocked: false,
+            authSessionEpoch: s.authSessionEpoch + 1,
+          }));
+          await get().fetchStorageStatus();
+          return;
         }
-      }
 
-      await get().fetchStorageStatus();
-    } catch (err: any) {
-      set({ user: null, isAuthenticated: false, accessToken: null, isLoading: false });
-    }
+        // Not authenticated even after apiFetch's single-flight refresh attempt
+        setDbAuthWriteAllowed(false);
+        set({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+          isAuthInitialized: true,
+          storageStatus: null,
+          sampleFilesAvailable: false,
+        });
+      } catch {
+        setDbAuthWriteAllowed(false);
+        set({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+          isAuthInitialized: true,
+          storageStatus: null,
+          sampleFilesAvailable: false,
+        });
+      } finally {
+        inFlightInitAuth = null;
+      }
+    })();
+
+    return inFlightInitAuth;
   },
 
   login: async (email: string, password: string) => {
-    set({ isLoading: true, error: null });
+    set({ isSubmitting: true, error: null });
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -102,30 +196,39 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const data = await res.json();
       if (!res.ok) {
-        set({ error: data.error || 'Přihlášení se nezdařilo', isLoading: false });
+        set({ error: data.error || 'Přihlášení se nezdařilo', isSubmitting: false });
         return false;
       }
 
-      set({
+      setDbAuthWriteAllowed(true);
+      set((s) => ({
         user: data.user,
-        accessToken: data.tokens.accessToken,
+        accessToken: data.accessToken,
         isAuthenticated: true,
-        isLoading: false,
+        isAuthInitialized: true,
+        isSubmitting: false,
+        syncBlocked: false,
+        syncStatus: 'idle',
+        lastSyncError: null,
         error: null,
-      });
+        authSessionEpoch: s.authSessionEpoch + 1,
+      }));
 
       await get().fetchStorageStatus();
       return true;
     } catch (err: any) {
-      set({ error: err.message || 'Chyba připojení k serveru', isLoading: false });
+      set({
+        error: err?.message || 'Chyba připojení k serveru',
+        isSubmitting: false,
+      });
       return false;
     }
   },
 
   register: async (email: string, password: string, name?: string) => {
-    set({ isLoading: true, error: null });
+    set({ isSubmitting: true, error: null });
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await apiFetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, name }),
@@ -133,63 +236,123 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const data = await res.json();
       if (!res.ok) {
-        set({ error: data.error || 'Registrace se nezdařila', isLoading: false });
+        set({ error: data.error || 'Registrace se nezdařila', isSubmitting: false });
         return false;
       }
 
-      set({
+      setDbAuthWriteAllowed(true);
+      set((s) => ({
         user: data.user,
-        accessToken: data.tokens.accessToken,
+        accessToken: data.accessToken,
         isAuthenticated: true,
-        isLoading: false,
+        isAuthInitialized: true,
+        isSubmitting: false,
+        syncBlocked: false,
+        syncStatus: 'idle',
+        lastSyncError: null,
         error: null,
-      });
+        authSessionEpoch: s.authSessionEpoch + 1,
+      }));
 
       await get().fetchStorageStatus();
       return true;
     } catch (err: any) {
-      set({ error: err.message || 'Chyba připojení k serveru', isLoading: false });
+      set({
+        error: err?.message || 'Chyba připojení k serveru',
+        isSubmitting: false,
+      });
       return false;
     }
   },
 
   refreshTokens: async () => {
-    try {
-      const res = await fetch('/api/auth/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
+    if (inFlightRefreshTokens) return inFlightRefreshTokens;
 
-      if (!res.ok) {
-        set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+    const epochBefore = get().authSessionEpoch;
+    inFlightRefreshTokens = (async () => {
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'fetch',
+          },
+        });
+
+        // If user logged out while refresh was in flight, discard zombie result
+        if (get().authSessionEpoch !== epochBefore && get().isAuthInitialized && !get().isAuthenticated) {
+          return false;
+        }
+
+        if (!res.ok) {
+          return false;
+        }
+
+        const data = await res.json();
+        setDbAuthWriteAllowed(true);
+        set({
+          user: data.user,
+          accessToken: data.accessToken,
+          isAuthenticated: true,
+          isAuthInitialized: true,
+        });
+        return true;
+      } catch {
         return false;
+      } finally {
+        inFlightRefreshTokens = null;
       }
+    })();
 
-      const data = await res.json();
-      set({
-        user: data.user,
-        accessToken: data.tokens.accessToken,
-        isAuthenticated: true,
-        isLoading: false,
-      });
-      return true;
-    } catch {
-      set({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
-      return false;
-    }
+    return inFlightRefreshTokens;
+  },
+
+  forceLogoutLocal: async () => {
+    set((s) => ({
+      user: null,
+      accessToken: null,
+      isAuthenticated: false,
+      isAuthInitialized: true,
+      isSubmitting: false,
+      storageStatus: null,
+      sampleFilesAvailable: false,
+      syncStatus: 'idle',
+      lastSyncError: null,
+      syncBlocked: false,
+      error: null,
+      authSessionEpoch: s.authSessionEpoch + 1,
+    }));
+    await wipeClientSessionData();
   },
 
   logout: async () => {
+    set((s) => ({ authSessionEpoch: s.authSessionEpoch + 1 }));
     try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: get().accessToken ? { Authorization: `Bearer ${get().accessToken}` } : {},
-      });
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // always wipe local state even on network failure
+    }
+    await get().forceLogoutLocal();
+    try {
+      authChannel?.postMessage({ type: 'logout' });
     } catch {
       // ignore
-    } finally {
-      set({ user: null, accessToken: null, isAuthenticated: false, error: null });
-      await get().fetchStorageStatus();
     }
   },
 }));
+
+registerAuthBridge({
+  getAccessToken: () => useAuthStore.getState().accessToken,
+  refreshSession: () => useAuthStore.getState().refreshTokens(),
+  onForceLogout: () => useAuthStore.getState().forceLogoutLocal(),
+});
+
+if (typeof BroadcastChannel !== 'undefined') {
+  authChannel = new BroadcastChannel('pt-auth');
+  authChannel.onmessage = (ev) => {
+    if (ev?.data?.type === 'logout' && useAuthStore.getState().isAuthenticated) {
+      useAuthStore.getState().forceLogoutLocal().catch(() => {});
+    }
+  };
+}

@@ -321,8 +321,13 @@ export class TaxTimeTestService {
     const groupedHoldings: GroupedTimeTestStatus[] = [];
 
     for (const [canonical, g] of groupsMap.entries()) {
-      // Find all lots across all accounts for this canonical ticker
+      const allowedAccountIds = new Set(g.valuations.map(v => v.holding.accountId));
+      const holdingById = new Map(g.valuations.map(v => [v.holding.id, v.holding]));
+
+      // Find lots strictly within the filtered valuations' accounts for this canonical ticker
       const matchingLots = allLots.filter(l => {
+        if (!allowedAccountIds.has(l.accountId)) return false;
+        if (holdingById.has(l.holdingId)) return true;
         const parts = l.holdingId.split(':');
         const lotTicker = parts[parts.length - 1] || '';
         const lotCanonical = MarketPriceService.normalizeTicker(lotTicker);
@@ -358,9 +363,12 @@ export class TaxTimeTestService {
         const isExempt = refTime >= unlockTime;
         const daysToUnlock = Math.max(0, Math.ceil((unlockTime - refTime) / (1000 * 60 * 60 * 24)));
 
+        const lotHolding = holdingById.get(l.holdingId);
+        const lotPriceNative = lotHolding?.currentPrice || bestCurrentPriceNative;
+        const lotMvFx = CurrencyService.getRate(lotHolding?.instrumentCurrency || g.instrumentCurrency, displayCurrency);
         const lotFx = CurrencyService.getRate(l.instrumentCurrency, displayCurrency);
         const lotCostTarget = l.quantity * l.openPrice * lotFx;
-        const lotMvTarget = l.quantity * curPriceTarget;
+        const lotMvTarget = l.quantity * lotPriceNative * lotMvFx;
         const lotGainTarget = Math.max(0, lotMvTarget - lotCostTarget);
         const lotTaxSaved = isExempt ? lotGainTarget * this.TAX_RATE : 0;
 

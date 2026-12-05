@@ -55,6 +55,7 @@ export interface Holding {
   lastPriceUpdate: string;
   
   clusterId?: string;                 // Assigned cluster / group
+  manualClusterLocked?: boolean;      // Preserved across re-imports
   tags: string[];                     // ["S&P 500", "US Large Cap"]
   benchmark?: string;                 // "S&P 500"
   notes?: string;

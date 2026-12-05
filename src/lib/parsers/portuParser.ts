@@ -90,18 +90,24 @@ export class PortuAdapter implements IBrokerAdapter {
   private async parsePdf(file: FileSnapshot): Promise<IngestionResult> {
     let pdfText = '';
 
-    // Check if running in Node/Bun environment
-    if (typeof process !== 'undefined' && (process.versions?.bun || process.versions?.node)) {
+    // In Node/Bun tests (no browser window), parse directly via unpdf; in browser use /api/parse-pdf
+    if (
+      typeof window === 'undefined' &&
+      typeof process !== 'undefined' &&
+      (process.versions?.bun || process.versions?.node)
+    ) {
       try {
-        const { PDFParse } = await import('pdf-parse');
-        const buffer = file.data instanceof ArrayBuffer 
-          ? new Uint8Array(file.data)
-          : file.data;
-        const parser = new PDFParse({ data: buffer });
-        const res = await parser.getText();
+        const { extractText } = await import('unpdf');
+        const buffer =
+          file.data instanceof Uint8Array
+            ? file.data
+            : file.data instanceof ArrayBuffer
+              ? new Uint8Array(file.data)
+              : new TextEncoder().encode(file.data);
+        const res = await extractText(buffer, { mergePages: true });
         pdfText = res.text;
       } catch (err: any) {
-        console.warn('Local pdf-parse failed, falling back to server API', err);
+        console.warn('Local unpdf parse failed, falling back to server API', err);
       }
     }
 
@@ -119,7 +125,8 @@ export class PortuAdapter implements IBrokerAdapter {
         base64 = btoa(binary);
       }
 
-      const res = await fetch('/api/parse-pdf', {
+      const { apiFetch } = await import('@/lib/services/apiClient');
+      const res = await apiFetch('/api/parse-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ base64, fileName: file.fileName }),
@@ -146,8 +153,10 @@ export class PortuAdapter implements IBrokerAdapter {
     let accountName = 'Portu Portfolio';
     let baseCurrency: CurrencyCode = 'CZK';
 
-    // Account identification from Section I
-    const section1Match = text.match(/Portfolio\s+(?:od\s+Portu|podle\s+vás)\s*\t\s*([^\t]+)\s*\t\s*(\d+)\s*\t\s*([A-Z]{3})/i);
+    // Account identification from Section I (supports both tab-separated and space-separated text)
+    const section1Match = text.match(
+      /Portfolio\s+(?:od\s+Portu|podle\s+vás)\s+(.+?)\s+(\d{6,12})\s+([A-Z]{3})\b/i
+    );
     if (section1Match) {
       const rawName = section1Match[1].trim();
       accountName = `Portu ${rawName}`;
@@ -159,8 +168,9 @@ export class PortuAdapter implements IBrokerAdapter {
       if (fileName.toLowerCase().includes('dip')) accountName = 'Portu DIP';
     }
 
-    // Extract Section II: Zůstatky
-    const sec2Idx = text.indexOf('II. Zůstatky');
+    // Extract Section II: Zůstatky (prefer "II. Zůstatky k ..." to skip the Table of Contents)
+    const sec2HeadingMatch = text.match(/II\.\s*Zůstatky\s+k\b/i);
+    const sec2Idx = sec2HeadingMatch?.index ?? text.lastIndexOf('II. Zůstatky');
     if (sec2Idx === -1) {
       throw new Error('Sekce II. Zůstatky nebyla nalezena ve výpisu Portu.');
     }
@@ -175,31 +185,50 @@ export class PortuAdapter implements IBrokerAdapter {
     let pendingSymbol: string | null = null;
     let pendingName = '';
 
+    const parseCzNum = (raw: string) =>
+      parseFloat(raw.replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
+
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
 
-      // Cash balance detection (e.g. "EUR \t Hotovost \t EUR \t 121,65 \t 24,440000 \t 2 973,13")
+      // Cash balance detection (tab-separated or space-separated from unpdf)
       if (line.includes('Hotovost') || line.includes('hotovost')) {
-        const parts = line.split('\t').map(p => p.trim());
-        if (parts.length >= 4) {
-          const curr = (parts[2] || parts[0]).toUpperCase() as CurrencyCode;
-          const amtStr = parts[3].replace(/[\s\xa0]/g, '').replace(',', '.');
-          const amt = parseFloat(amtStr) || 0;
-          cashBalances[curr] = (cashBalances[curr] || 0) + amt;
+        if (line.includes('\t')) {
+          const parts = line.split('\t').map(p => p.trim());
+          if (parts.length >= 4) {
+            const curr = (parts[2] || parts[0]).toUpperCase() as CurrencyCode;
+            const amt = parseCzNum(parts[3]);
+            cashBalances[curr] = (cashBalances[curr] || 0) + amt;
+          }
+        } else {
+          const cashMatch = line.match(
+            /^([A-Z]{3})\s+Hotovost\s+([A-Z]{3})\s+([\d\s\xa0]+,\d+)\s+\d+,\d+\s+([\d\s\xa0]+,\d+)/i
+          );
+          if (cashMatch) {
+            const curr = (cashMatch[2] || cashMatch[1]).toUpperCase() as CurrencyCode;
+            const amt = parseCzNum(cashMatch[3]);
+            cashBalances[curr] = (cashBalances[curr] || 0) + amt;
+          }
         }
         pendingSymbol = null;
         continue;
       }
 
-      // Single line holding
-      const singleLineMatch = line.match(/^([A-Z0-9]{3,6}\s+[A-Z]{2})\s*\t\s*([^\t]+)\s*\t\s*([A-Z]{3})\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)/i);
+      // Single line holding (supports both tab-separated and space-separated unpdf rows)
+      const singleLineMatch = line.includes('\t')
+        ? line.match(
+            /^([A-Z0-9]{3,6}\s+[A-Z]{2})\s*\t\s*([^\t]+)\s*\t\s*([A-Z]{3})\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)/i
+          )
+        : line.match(
+            /^([A-Z0-9]{3,6}\s+[A-Z]{2})\s+(.+?)\s+(EUR|USD|CZK|GBP)\s+([\d\s\xa0]+,\d+)\s+([\d\s\xa0]+,\d+)\s+([\d\s\xa0]+,\d+)\s+\d+,\d{6}\s+([\d\s\xa0]+,\d+)$/i
+          );
       if (singleLineMatch) {
         const symbol = singleLineMatch[1].trim();
         const name = singleLineMatch[2].trim();
         const curr = singleLineMatch[3].trim().toUpperCase() as CurrencyCode;
-        const qty = parseFloat(singleLineMatch[4].replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
-        const price = parseFloat(singleLineMatch[5].replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
-        const val = parseFloat(singleLineMatch[6].replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
+        const qty = parseCzNum(singleLineMatch[4]);
+        const price = parseCzNum(singleLineMatch[5]);
+        const val = parseCzNum(singleLineMatch[6]);
 
         if (qty > 0) {
           holdings.push({
@@ -232,16 +261,22 @@ export class PortuAdapter implements IBrokerAdapter {
         continue;
       }
 
-      // Multi-line holding continuation with tabs
+      // Multi-line holding continuation (with tabs or spaces)
       if (pendingSymbol) {
-        const contMatch = line.match(/^(.*?)\s*([A-Z]{3})\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)/i);
+        const contMatch = line.includes('\t')
+          ? line.match(
+              /^(.*?)\s*([A-Z]{3})\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)\s*\t\s*([\d\s,.]+)/i
+            )
+          : line.match(
+              /^(.*?)\s*\b(EUR|USD|CZK|GBP)\s+([\d\s\xa0]+,\d+)\s+([\d\s\xa0]+,\d+)\s+([\d\s\xa0]+,\d+)\s+\d+,\d{6}\s+([\d\s\xa0]+,\d+)$/i
+            );
         if (contMatch) {
           const extraName = contMatch[1].trim();
           const fullInstrumentName = (pendingName + ' ' + extraName).trim();
           const curr = contMatch[2].trim().toUpperCase() as CurrencyCode;
-          const qty = parseFloat(contMatch[3].replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
-          const price = parseFloat(contMatch[4].replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
-          const val = parseFloat(contMatch[5].replace(/[\s\xa0]/g, '').replace(',', '.')) || 0;
+          const qty = parseCzNum(contMatch[3]);
+          const price = parseCzNum(contMatch[4]);
+          const val = parseCzNum(contMatch[5]);
 
           if (qty > 0) {
             holdings.push({

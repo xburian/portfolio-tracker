@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { XtbAdapter } from '@/lib/parsers/xtbParser';
 import { DegiroAdapter } from '@/lib/parsers/degiroParser';
 import { PerformanceService } from '@/lib/services/performanceService';

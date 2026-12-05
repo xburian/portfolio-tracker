@@ -25,26 +25,28 @@ export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
   tokenType: 'Bearer';
-  expiresIn: number; // in seconds (e.g. 900 for 15m)
+  expiresIn: number;
 }
 
 export interface RefreshTokenRecord {
-  tokenId: string; // unique random id / jti
+  tokenId: string;
+  tokenSecretHash: string;
   userId: string;
-  familyId: string; // for token rotation reuse detection
+  familyId: string;
   expiresAt: number; // epoch ms
   createdAt: number;
   userAgent?: string;
   ip?: string;
-  isRevoked?: boolean;
+  isRevoked: boolean;
 }
 
 export interface JwtAccessPayload {
-  sub: string; // userId
+  sub: string;
   email: string;
   name: string;
   role: UserRole;
   profileId: string;
+  jti: string;
   iat?: number;
   exp?: number;
 }
@@ -53,15 +55,9 @@ export interface RegisterDto {
   email: string;
   password: string;
   name?: string;
-  role?: UserRole;
-  profileId?: string;
 }
 
 export interface LoginDto {
   email: string;
   password: string;
-}
-
-export interface RefreshDto {
-  refreshToken: string;
 }

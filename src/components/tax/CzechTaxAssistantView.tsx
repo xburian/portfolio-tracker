@@ -15,7 +15,7 @@ import {
   TrendingUp,
   Layers,
   Landmark,
-  RotateCcw,
+  Upload,
 } from 'lucide-react';
 import { usePortfolioStore } from '@/lib/stores/usePortfolioStore';
 import { useCurrencyStore } from '@/lib/stores/useCurrencyStore';
@@ -28,18 +28,20 @@ import { TaxLossOptimizerPanel } from './TaxLossOptimizerPanel';
 
 type TaxViewSubTab = 'overview' | 'optimizer' | 'transactions';
 
-export const CzechTaxAssistantView: React.FC = () => {
+interface CzechTaxAssistantViewProps {
+  onOpenImport?: () => void;
+}
+
+export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ onOpenImport }) => {
   const closedPositions = usePortfolioStore((s) => s.closedPositions);
   const dividends = usePortfolioStore((s) => s.dividends);
   const accounts = usePortfolioStore((s) => s.accounts);
-  const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
   const displayCurrency = useCurrencyStore((s) => s.displayCurrency);
 
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [rateMethod, setRateMethod] = useState<ExchangeRateMethod>('GFR_UNIFORM');
   const [activeSubTab, setActiveSubTab] = useState<TaxViewSubTab>('overview');
-  const [isReloading, setIsReloading] = useState<boolean>(false);
 
   const availableYears = useMemo(() => {
     const yearsSet = new Set<number>();
@@ -79,17 +81,6 @@ export const CzechTaxAssistantView: React.FC = () => {
     a.download = `danove-podklady-${selectedYear}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  const handleReloadData = async () => {
-    setIsReloading(true);
-    try {
-      await resetAndReloadSampleFiles();
-    } catch (e) {
-      console.error('Failed to reload files:', e);
-    } finally {
-      setIsReloading(false);
-    }
   };
 
   const nonExemptSales = report.securities.nonExemptGrossSalesCZK;
@@ -187,27 +178,28 @@ export const CzechTaxAssistantView: React.FC = () => {
       {/* 4 KPI Summary Cards: Celkový prodej, Za kolik nakoupeno, Zisk/ztráta, Doplatek FÚ */}
       <TaxMetricDeck report={report} />
 
-      {/* Empty Closed Positions Alert (with 1-click reload button) */}
+      {/* Empty Closed Positions Alert */}
       {report.salesItems.length === 0 && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-amber-200">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
             <div>
-              <strong>V roce {selectedYear} nebyly v lokální databázi nalezeny žádné uzavřené prodeje.</strong>
+              <strong>V roce {selectedYear} nebyly v databázi nalezeny žádné uzavřené prodeje.</strong>
               <p className="text-[11px] text-amber-300/80 mt-0.5">
-                Pokud jste již na brokerech (XTB, DEGIRO) v tomto roce prodávali, klikněte na tlačítko pro opětovné načtení a synchronizaci všech výpisů.
+                Pokud jste v tomto roce realizovali prodeje (XTB, DEGIRO), nahrajte aktuální výpis z brokera.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleReloadData}
-            disabled={isReloading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs transition-colors shrink-0 shadow-sm"
-          >
-            <RotateCcw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
-            <span>{isReloading ? 'Načítám...' : 'Znovu načíst výpisy z disku'}</span>
-          </button>
+          {onOpenImport && (
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs transition-colors shrink-0 shadow-sm"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Nahrát výpis</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -577,15 +569,16 @@ export const CzechTaxAssistantView: React.FC = () => {
                     <td colSpan={8} className="py-8 text-center text-slate-500 font-sans">
                       <div className="flex flex-col items-center justify-center gap-2">
                         <span>V roce {selectedYear} nebyly evidovány žádné uzavřené prodeje cenných papírů.</span>
-                        <button
-                          type="button"
-                          onClick={handleReloadData}
-                          disabled={isReloading}
-                          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
-                        >
-                          <RotateCcw className={`w-3.5 h-3.5 ${isReloading ? 'animate-spin' : ''}`} />
-                          <span>Znovu načíst výpisy z disku</span>
-                        </button>
+                        {onOpenImport && (
+                          <button
+                            type="button"
+                            onClick={onOpenImport}
+                            className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>Nahrát výpis brokera</span>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

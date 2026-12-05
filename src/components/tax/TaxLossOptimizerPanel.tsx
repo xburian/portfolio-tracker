@@ -30,6 +30,7 @@ export const TaxLossOptimizerPanel: React.FC<TaxLossOptimizerPanelProps> = ({ re
   const lots = usePortfolioStore((s) => s.lots);
   const accounts = usePortfolioStore((s) => s.accounts);
   const displayCurrency = useCurrencyStore((s) => s.displayCurrency);
+  const rates = useCurrencyStore((s) => s.rates);
 
   const [selectedGroups, setSelectedGroups] = useState<Record<string, number>>({});
   const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export const TaxLossOptimizerPanel: React.FC<TaxLossOptimizerPanelProps> = ({ re
   // 1. Scan candidate lots for harvesting (< 3 years, in loss)
   const candidates = useMemo(() => {
     return TaxLossHarvestingService.findCandidates(holdings, lots, accounts, displayCurrency);
-  }, [holdings, lots, accounts, displayCurrency]);
+  }, [holdings, lots, accounts, displayCurrency, rates]);
 
   // 2. Group candidate lots by Ticker/Symbol (Clean macro-view requested by investor)
   const groupedCandidates = useMemo(() => {

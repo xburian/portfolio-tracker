@@ -1,45 +1,80 @@
-import { StorageAdapter } from './storageAdapter';
-import { MemoryStorage } from './memoryStorage';
-import { RedisStorage } from './redisStorage';
+import { StorageAdapter, StorageUnavailableError } from './storageAdapter.js';
+import { MemoryStorage } from './memoryStorage.js';
+import { RedisStorage } from './redisStorage.js';
+import { UpstashStorage } from './upstashStorage.js';
 
 let storageInstance: StorageAdapter | null = null;
+let initPromise: Promise<StorageAdapter> | null = null;
+
+function isProductionRuntime(): boolean {
+  return process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+}
 
 export async function initStorage(): Promise<StorageAdapter> {
   if (storageInstance) {
     return storageInstance;
   }
 
-  const requestedType = (process.env.STORAGE_TYPE || '').toLowerCase();
-  const redisUrl = process.env.REDIS_URL;
-  const isRedisRequested = requestedType === 'redis' || Boolean(redisUrl);
+  if (initPromise) {
+    return initPromise;
+  }
 
-  if (isRedisRequested) {
-    console.log(`[Storage] Initializing production Redis storage (${redisUrl ? 'REDIS_URL found' : 'default localhost:6379'})...`);
-    const redis = new RedisStorage(redisUrl);
-    const success = await redis.init();
+  initPromise = (async () => {
+    const upstashUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+    const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
-    if (success) {
-      storageInstance = redis;
-      console.log('[Storage] Production Redis persistent storage is active and ready.');
+    if (upstashUrl && upstashToken) {
+      const upstash = new UpstashStorage(upstashUrl, upstashToken);
+      const ok = await upstash.ping();
+      if (!ok) {
+        throw new StorageUnavailableError('Upstash Redis ping failed');
+      }
+      storageInstance = upstash;
       return storageInstance;
     }
 
-    console.warn('[Storage] Redis connection failed. Falling back to high-performance local In-Memory storage.');
-  } else {
-    console.log('[Storage] Initializing local In-Memory storage (set REDIS_URL to activate Redis persistent storage).');
-  }
+    const requestedType = (process.env.STORAGE_TYPE || '').toLowerCase();
+    const redisUrl = process.env.REDIS_URL;
+    const isTcpRedisRequested =
+      requestedType === 'redis' || (Boolean(redisUrl) && requestedType !== 'memory');
 
-  storageInstance = new MemoryStorage();
-  return storageInstance;
-}
+    if (isTcpRedisRequested) {
+      const redis = new RedisStorage(redisUrl);
+      const ok = await redis.init();
+      if (ok) {
+        storageInstance = redis;
+        return storageInstance;
+      }
+      if (isProductionRuntime()) {
+        await redis.disconnect();
+        throw new StorageUnavailableError('Redis connection failed in production');
+      }
+      await redis.disconnect();
+      console.warn('[Storage] Local Redis unreachable in non-production; using MemoryStorage.');
+    }
 
-export function getStorage(): StorageAdapter {
-  if (!storageInstance) {
-    // Default fallback to MemoryStorage synchronously if called before initStorage
+    if (isProductionRuntime()) {
+      throw new StorageUnavailableError('Persistent Redis storage is required in production');
+    }
+
     storageInstance = new MemoryStorage();
+    return storageInstance;
+  })();
+
+  try {
+    return await initPromise;
+  } catch (err) {
+    // Clear cached promise so subsequent requests can recover from transient errors
+    initPromise = null;
+    storageInstance = null;
+    throw err;
   }
-  return storageInstance;
 }
 
-export { MemoryStorage, RedisStorage };
+export function setStorageForTests(adapter: StorageAdapter | null): void {
+  storageInstance = adapter;
+  initPromise = null;
+}
+
+export { MemoryStorage, RedisStorage, UpstashStorage, StorageUnavailableError };
 export type { StorageAdapter };

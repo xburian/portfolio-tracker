@@ -1,85 +1,75 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { server } from '../server/index';
-import { JwtService } from '../server/auth/jwtService';
-import { User } from '../server/auth/types';
+import { handleApiRequest } from '../server/app';
+import { MemoryStorage } from '../server/storage/memoryStorage';
 
 describe('Server Storage & Portfolio Sync Integration Endpoints', () => {
-  const dummyUser: User = {
-    id: 'user_sync_test_999',
-    email: 'sync_test@domain.cz',
-    name: 'Sync Tester',
-    passwordHash: 'dummy',
-    role: 'user',
-    profileId: 'prof_sync',
-    createdAt: new Date().toISOString(),
-  };
-
+  let storage: MemoryStorage;
   let authToken: string;
+  let userId: string;
 
   beforeEach(async () => {
-    authToken = await JwtService.generateAccessToken(dummyUser);
-  });
+    storage = new MemoryStorage('pt:sync-test:');
 
-  it('successfully persists portfolio and budget data via POST /api/sync for default_user', async () => {
-    const payload = {
-      holdings: [
-        { id: 'h1', ticker: 'VUAA.UK', shares: 50, avgCost: 85, currency: 'USD' },
-      ],
-      accounts: [
-        { id: 'acc1', name: 'XTB USD', brokerId: 'XTB', baseCurrency: 'USD' },
-      ],
-      dividends: [
-        { id: 'div1', ticker: 'VUAA.UK', grossAmount: 120, currency: 'USD' },
-      ],
-      salaryConfigs: [
-        { profileId: 'default', baseMonthlyNetSalaryCZK: 95000, paydayDayOfMonth: 15 },
-      ],
-      expenseCategories: [
-        { id: 'exp1', name: 'Hypotéka', monthlyAmountCZK: 30000, isEssential: true },
-      ],
-    };
-
-    const req = new Request('http://localhost:3000/api/sync', {
+    const regReq = new Request('http://localhost:3000/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'fetch',
+      },
+      body: JSON.stringify({
+        email: 'sync_test@domain.cz',
+        password: 'StrongPassword123!',
+        name: 'Sync Tester',
+      }),
     });
 
-    const res = await server.fetch(req);
-    expect(res.status).toBe(200);
-
-    const json = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.userId).toBe('default_user');
-    expect(json.counts.holdings).toBe(1);
-    expect(json.counts.accounts).toBe(1);
-    expect(json.counts.dividends).toBe(1);
-    expect(json.counts.salaryConfigs).toBe(1);
-    expect(json.counts.expenseCategories).toBe(1);
-
-    // Retrieve via GET /api/sync
-    const getReq = new Request('http://localhost:3000/api/sync', {
-      method: 'GET',
-    });
-    const getRes = await server.fetch(getReq);
-    expect(getRes.status).toBe(200);
-
-    const getJson = await getRes.json();
-    expect(getJson.success).toBe(true);
-    expect(getJson.hasData).toBe(true);
-    expect(getJson.data.holdings).toHaveLength(1);
-    expect(getJson.data.holdings[0].ticker).toBe('VUAA.UK');
-    expect(getJson.data.accounts[0].brokerId).toBe('XTB');
-    expect(getJson.data.dividends[0].grossAmount).toBe(120);
-    expect(getJson.data.salaryConfigs[0].baseMonthlyNetSalaryCZK).toBe(95000);
-    expect(getJson.data.expenseCategories[0].name).toBe('Hypotéka');
+    const regRes = await handleApiRequest(regReq, { storage });
+    expect(regRes.status).toBe(201);
+    const regJson = await regRes.json();
+    authToken = regJson.accessToken;
+    userId = regJson.user.id;
   });
 
-  it('synchronizes portfolio under authenticated user ID with JWT Bearer Token', async () => {
+  it('rejects unauthenticated /api/sync requests with 401 (no default_user fallback)', async () => {
+    const getRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/sync', { method: 'GET' }),
+      { storage }
+    );
+    expect(getRes.status).toBe(401);
+
+    const postRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/sync', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'fetch',
+        },
+        body: JSON.stringify({ data: { holdings: [] } }),
+      }),
+      { storage }
+    );
+    expect(postRes.status).toBe(401);
+  });
+
+  it('synchronizes all 11 collections and preferences under authenticated user ID', async () => {
     const payload = {
-      holdings: [
-        { id: 'auth_h1', ticker: 'BRKB.US', shares: 15, currency: 'USD' },
-      ],
+      data: {
+        profiles: [{ id: 'p1', name: 'Main', isDefault: true }],
+        accounts: [{ id: 'acc1', name: 'XTB USD', brokerId: 'XTB', baseCurrency: 'USD' }],
+        holdings: [{ id: 'h1', ticker: 'BRKB.US', shares: 15, currency: 'USD' }],
+        lots: [{ id: 'l1', quantity: 15, openPrice: 350 }],
+        clusters: [{ id: 'c1', name: 'US Equity' }],
+        rules: [{ id: 'r1', pattern: 'BRKB' }],
+        cashLedger: [{ id: 'cl1', amount: 1000 }],
+        dividends: [{ id: 'div1', ticker: 'BRKB', grossAmount: 20 }],
+        closedPositions: [{ id: 'cp1', ticker: 'AAPL', profitNative: 100 }],
+        salaryConfigs: [{ profileId: 'p1', baseMonthlyNetSalaryCZK: 95000 }],
+        expenseCategories: [{ id: 'exp1', name: 'Hypotéka', monthlyAmountCZK: 30000 }],
+      },
+      preferences: {
+        displayCurrency: 'EUR',
+        activeProfileId: 'p1',
+      },
     };
 
     const postReq = new Request('http://localhost:3000/api/sync', {
@@ -87,66 +77,73 @@ describe('Server Storage & Portfolio Sync Integration Endpoints', () => {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${authToken}`,
+        'X-Requested-With': 'fetch',
       },
       body: JSON.stringify(payload),
     });
 
-    const postRes = await server.fetch(postReq);
+    const postRes = await handleApiRequest(postReq, { storage });
     expect(postRes.status).toBe(200);
     const postJson = await postRes.json();
     expect(postJson.success).toBe(true);
-    expect(postJson.userId).toBe(dummyUser.id);
+    expect(postJson.userId).toBe(userId);
+    expect(postJson.counts.closedPositions).toBe(1);
 
-    // Fetch for authenticated user
-    const getReq = new Request('http://localhost:3000/api/sync', {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${authToken}` },
-    });
-    const getRes = await server.fetch(getReq);
+    const getRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/sync', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${authToken}` },
+      }),
+      { storage }
+    );
+    expect(getRes.status).toBe(200);
     const getJson = await getRes.json();
-    expect(getJson.userId).toBe(dummyUser.id);
+    expect(getJson.hasData).toBe(true);
     expect(getJson.data.holdings[0].ticker).toBe('BRKB.US');
+    expect(getJson.data.closedPositions[0].ticker).toBe('AAPL');
+    expect(getJson.preferences.displayCurrency).toBe('EUR');
 
-    // Clean up via DELETE /api/sync
-    const delReq = new Request('http://localhost:3000/api/sync', {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${authToken}` },
-    });
-    const delRes = await server.fetch(delReq);
+    const delRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/sync', {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+          'X-Requested-With': 'fetch',
+        },
+      }),
+      { storage }
+    );
     expect(delRes.status).toBe(200);
-    const delJson = await delRes.json();
-    expect(delJson.deletedKeysCount).toBeGreaterThan(0);
 
-    // After deletion, data should be empty
-    const verifyReq = new Request('http://localhost:3000/api/sync', {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${authToken}` },
-    });
-    const verifyRes = await server.fetch(verifyReq);
+    const verifyRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/sync', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${authToken}` },
+      }),
+      { storage }
+    );
     const verifyJson = await verifyRes.json();
     expect(verifyJson.hasData).toBe(false);
   });
 
-  it('exposes detailed diagnostics and key counts via GET /api/storage/inspect and GET /api/health', async () => {
-    // 1. Inspect endpoint
-    const inspectReq = new Request('http://localhost:3000/api/storage/inspect', { method: 'GET' });
-    const inspectRes = await server.fetch(inspectReq);
+  it('exposes scoped diagnostics for authenticated user and minimal /api/health', async () => {
+    const inspectRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/storage/inspect', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${authToken}` },
+      }),
+      { storage }
+    );
     expect(inspectRes.status).toBe(200);
-
     const inspectJson = await inspectRes.json();
     expect(inspectJson.storage.type).toBe('memory');
-    expect(inspectJson.storage.connected).toBe(true);
-    expect(inspectJson.totalKeys).toBeGreaterThanOrEqual(1);
-    expect(inspectJson.entityBreakdown).toBeDefined();
+    expect(inspectJson.storage.namespace).toBe('pt:sync-test:');
 
-    // 2. Health endpoint
-    const healthReq = new Request('http://localhost:3000/api/health', { method: 'GET' });
-    const healthRes = await server.fetch(healthReq);
+    const healthRes = await handleApiRequest(
+      new Request('http://localhost:3000/api/health', { method: 'GET' }),
+      { storage }
+    );
     expect(healthRes.status).toBe(200);
-
-    const healthJson = await healthRes.json();
-    expect(healthJson.status).toBe('healthy');
-    expect(healthJson.storage.type).toBe('memory');
-    expect(healthJson.totalKeys).toBeGreaterThanOrEqual(1);
+    expect(await healthRes.json()).toEqual({ status: 'ok' });
   });
 });

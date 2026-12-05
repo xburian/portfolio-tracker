@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Upload, X, FileSpreadsheet, CheckCircle2, AlertCircle, Loader2, FileText, Sparkles, RotateCcw } from 'lucide-react';
 import { usePortfolioStore } from '@/lib/stores/usePortfolioStore';
+import { useAuthStore } from '@/lib/stores/useAuthStore';
 
 interface ImportModalProps {
   open: boolean;
@@ -21,6 +22,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange }) 
   const importRawText = usePortfolioStore((s) => s.importRawText);
   const loadSampleFiles = usePortfolioStore((s) => s.loadSampleFiles);
   const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
+  const sampleFilesAvailable = useAuthStore((s) => s.sampleFilesAvailable);
 
   const handleFiles = (files: FileList | File[]) => {
     const list = Array.from(files).filter(f => 
@@ -137,42 +139,45 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange }) 
             </button>
           </div>
 
-          {/* Quick Demo Pre-load Pill */}
-          <div className="mt-4 p-3 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
-              <div className="text-xs">
-                <p className="font-semibold text-indigo-200">Rychlé načtení vašich výpisů</p>
-                <p className="text-[11px] text-slate-400">XTB (3x) + Degiro + IBKR + Portu (2x) jedním klikem</p>
+          {/* Quick Demo Pre-load Pills (only when sample files are enabled locally) */}
+          {sampleFilesAvailable && (
+            <>
+              <div className="mt-4 p-3 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
+                  <div className="text-xs">
+                    <p className="font-semibold text-indigo-200">Rychlé načtení výpisů</p>
+                    <p className="text-[11px] text-slate-400">Načíst dostupné ukázkové výpisy jedním klikem</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLoadSamples}
+                  disabled={isProcessing}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold shadow-md transition-all shrink-0"
+                >
+                  {isProcessing ? 'Načítám...' : 'Načíst 1-klikem'}
+                </button>
               </div>
-            </div>
-            <button
-              onClick={handleLoadSamples}
-              disabled={isProcessing}
-              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold shadow-md transition-all shrink-0"
-            >
-              {isProcessing ? 'Načítám...' : 'Načíst 1-klikem'}
-            </button>
-          </div>
 
-          {/* Smazat & čistě importovat */}
-          <div className="mt-2.5 p-3 rounded-2xl bg-rose-950/20 border border-rose-500/20 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <RotateCcw className="w-4 h-4 text-rose-400 shrink-0" />
-              <div className="text-xs">
-                <p className="font-semibold text-rose-200">Smazat mezipaměť a čistě importovat</p>
-                <p className="text-[11px] text-slate-400">Vyčistí duplicity a čistě načte 7 souborů (~9 mil. Kč)</p>
+              <div className="mt-2.5 p-3 rounded-2xl bg-rose-950/20 border border-rose-500/20 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <RotateCcw className="w-4 h-4 text-rose-400 shrink-0" />
+                  <div className="text-xs">
+                    <p className="font-semibold text-rose-200">Smazat mezipaměť a čistě importovat</p>
+                    <p className="text-[11px] text-slate-400">Vyčistí duplicity a čistě načte ukázkové soubory</p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleResetAndReload}
+                  disabled={isProcessing}
+                  className="px-3 py-1.5 rounded-xl bg-rose-600/30 hover:bg-rose-600/40 border border-rose-500/40 text-rose-200 disabled:opacity-50 text-xs font-semibold shadow-md transition-all shrink-0 flex items-center gap-1.5"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
+                  <span>Smazat & načíst</span>
+                </button>
               </div>
-            </div>
-            <button
-              onClick={handleResetAndReload}
-              disabled={isProcessing}
-              className="px-3 py-1.5 rounded-xl bg-rose-600/30 hover:bg-rose-600/40 border border-rose-500/40 text-rose-200 disabled:opacity-50 text-xs font-semibold shadow-md transition-all shrink-0 flex items-center gap-1.5"
-            >
-              <RotateCcw className={`w-3.5 h-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
-              <span>Smazat & načíst</span>
-            </button>
-          </div>
+            </>
+          )}
 
           {/* Mode Switcher */}
           <div className="flex items-center gap-2 mt-4 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs">

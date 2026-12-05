@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import { BudgetService } from '@/lib/services/budgetService';
 import { ExpenseCategory, SalaryConfig, WealthProjectionConfig } from '@/types/budget';
 

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { Account, AutoTagRule, BrokerId, Cluster, CurrencyCode, Holding, PortfolioSummary, PositionLot, Profile, ValuationDetail, ClosedPosition, ClosedPositionsSummary } from '@/types/portfolio';
-import { DEFAULT_PROFILE_ID, db } from '@/lib/db';
+import { db, isDbAuthWriteAllowed } from '@/lib/db';
 import { brokerRegistry } from '@/lib/parsers/registry';
 import { FileSnapshot } from '@/types/broker';
 import { NlpClusterService } from '@/lib/services/nlpClusterService';
@@ -11,8 +11,14 @@ import { DividendTransaction, MonthlyDividendAggregate, HoldingDividendSummary, 
 import { DividendService } from '@/lib/services/dividendService';
 import { CurrencyDecompositionService } from '@/lib/services/currencyDecompositionService';
 import { HoldingDailyChange, CurrencyAttributionBreakdown } from '@/types/attribution';
-import { useCurrencyStore } from '@/lib/stores/useCurrencyStore';
 import { ServerSyncService } from '@/lib/services/serverSyncService';
+import { apiFetch } from '@/lib/services/apiClient';
+import { ACTIVE_PROFILE_KEY, useAuthStore } from '@/lib/stores/useAuthStore';
+import { useBudgetStore } from '@/lib/stores/useBudgetStore';
+
+export function getDefaultProfileId(profiles: Profile[]): string {
+  return profiles.find((p) => p.isDefault)?.id || profiles[0]?.id || '';
+}
 
 interface PortfolioState {
   // Profiles
@@ -42,7 +48,8 @@ interface PortfolioState {
   deleteProfile: (profileId: string) => Promise<void>;
 
   // Data Actions
-  initFromDb: () => Promise<void>;
+  initFromDb: (seedUser?: { id: string; name: string; profileId: string }) => Promise<void>;
+  resetStore: () => void;
   importSnapshot: (snapshot: FileSnapshot, profileId?: string) => Promise<{ accountName: string; holdingsCount: number }>;
   importFile: (file: File) => Promise<{ accountName: string; holdingsCount: number }>;
   importFilesBatch: (files: File[]) => Promise<Array<{ accountName: string; holdingsCount: number }>>;
@@ -82,7 +89,7 @@ interface PortfolioState {
 
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   profiles: [],
-  activeProfileId: DEFAULT_PROFILE_ID,
+  activeProfileId: '',
 
   accounts: [],
   holdings: [],
@@ -100,52 +107,102 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   isRefreshingPrices: false,
   lastPriceRefreshAt: null,
 
-  initFromDb: async () => {
+  resetStore: () => {
+    set({
+      profiles: [],
+      activeProfileId: '',
+      accounts: [],
+      holdings: [],
+      lots: [],
+      clusters: [],
+      rules: [],
+      dividends: [],
+      closedPositions: [],
+      selectedAccountFilter: null,
+      selectedClusterFilter: null,
+      searchQuery: '',
+      isLoading: false,
+      isRefreshingPrices: false,
+      lastPriceRefreshAt: null,
+    });
+  },
+
+  initFromDb: async (seedUser) => {
+    if (!isDbAuthWriteAllowed()) {
+      set({ isLoading: false });
+      return;
+    }
+
     set({ isLoading: true });
     try {
-      // Check if client DB is empty; if so, attempt pull from backend In-Memory / Redis storage
-      const existingAccountsCount = await db.accounts.count();
-      if (existingAccountsCount === 0) {
-        await ServerSyncService.pullFromBackend().catch(() => {});
-      }
-
+      let didMutate = false;
       let profiles = await db.profiles.toArray();
       if (profiles.length === 0) {
         const defaultProfile: Profile = {
-          id: DEFAULT_PROFILE_ID,
-          name: 'Hlavní portfolio (Lukáš)',
+          id: seedUser?.profileId || `profile_${Date.now()}`,
+          name: seedUser?.name ? `${seedUser.name} – Portfolio` : 'Hlavní portfolio',
           avatarColor: '#6366F1',
           isDefault: true,
           createdAt: new Date().toISOString(),
         };
         await db.profiles.add(defaultProfile);
         profiles = [defaultProfile];
+        didMutate = true;
       }
 
-      const savedProfileId = typeof localStorage !== 'undefined' ? localStorage.getItem('active_profile_id') : null;
-      const activeId = (savedProfileId && (savedProfileId === 'consolidated' || profiles.some(p => p.id === savedProfileId)))
-        ? savedProfileId
-        : (profiles.find(p => p.isDefault)?.id || profiles[0].id);
+      const fallbackId = getDefaultProfileId(profiles);
+      const savedProfileId =
+        typeof localStorage !== 'undefined' ? localStorage.getItem(ACTIVE_PROFILE_KEY) : null;
+      const activeId =
+        savedProfileId &&
+        (savedProfileId === 'consolidated' || profiles.some((p) => p.id === savedProfileId))
+          ? savedProfileId
+          : fallbackId;
 
-      // Deduplicate orphaned holdings/lots where account was deleted
+      // Deduplicate orphaned records where account was deleted
       const allAccounts = await db.accounts.toArray();
-      const validAccountIds = new Set(allAccounts.map(a => a.id));
-      const allHoldings = await db.holdings.toArray();
-      const orphanedHoldings = allHoldings.filter(h => !validAccountIds.has(h.accountId));
+      const validAccountIds = new Set(allAccounts.map((a) => a.id));
+      const [allHoldings, allLots, allDividends, allClosed, allCash] = await Promise.all([
+        db.holdings.toArray(),
+        db.lots.toArray(),
+        db.dividends.toArray(),
+        db.closedPositions.toArray(),
+        db.cashLedger.toArray(),
+      ]);
+
+      const orphanedHoldings = allHoldings.filter((h) => !validAccountIds.has(h.accountId));
+      const orphanedLots = allLots.filter((l) => !validAccountIds.has(l.accountId));
+      const orphanedDivs = allDividends.filter((d) => !validAccountIds.has(d.accountId));
+      const orphanedClosed = allClosed.filter((c) => !validAccountIds.has(c.accountId));
+      const orphanedCash = allCash.filter((c) => !validAccountIds.has(c.accountId));
+
       if (orphanedHoldings.length > 0) {
-        await db.holdings.bulkDelete(orphanedHoldings.map(h => h.id));
+        await db.holdings.bulkDelete(orphanedHoldings.map((h) => h.id));
+        didMutate = true;
       }
-      const allLots = await db.lots.toArray();
-      const orphanedLots = allLots.filter(l => !validAccountIds.has(l.accountId));
       if (orphanedLots.length > 0) {
-        await db.lots.bulkDelete(orphanedLots.map(l => l.id));
+        await db.lots.bulkDelete(orphanedLots.map((l) => l.id));
+        didMutate = true;
+      }
+      if (orphanedDivs.length > 0) {
+        await db.dividends.bulkDelete(orphanedDivs.map((d) => d.id));
+        didMutate = true;
+      }
+      if (orphanedClosed.length > 0) {
+        await db.closedPositions.bulkDelete(orphanedClosed.map((c) => c.id));
+        didMutate = true;
+      }
+      if (orphanedCash.length > 0) {
+        await db.cashLedger.bulkDelete(orphanedCash.map((c) => c.id));
+        didMutate = true;
       }
 
       set({ profiles, activeProfileId: activeId });
       await get().switchProfile(activeId);
 
-      // Keep backend In-Memory storage synchronized
-      ServerSyncService.pushToBackend().catch(console.warn);
+      if (didMutate) {
+        ServerSyncService.pushToBackend().catch(console.warn);
+      }
     } catch (e) {
       console.error('Failed to init from DB', e);
       set({ isLoading: false });
@@ -153,12 +210,15 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   switchProfile: async (profileId: string) => {
+    if (!isDbAuthWriteAllowed()) return;
+
     set({ isLoading: true, activeProfileId: profileId, selectedAccountFilter: null });
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('active_profile_id', profileId);
+      localStorage.setItem(ACTIVE_PROFILE_KEY, profileId);
     }
 
     try {
+      const defaultId = getDefaultProfileId(get().profiles);
       let [accs, hlds, lts, cls, rls, divs, cps] = await Promise.all([
         db.accounts.toArray(),
         db.holdings.toArray(),
@@ -170,16 +230,16 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       ]);
 
       if (profileId !== 'consolidated') {
-        accs = accs.filter(a => (a.profileId || DEFAULT_PROFILE_ID) === profileId);
-        hlds = hlds.filter(h => (h.profileId || DEFAULT_PROFILE_ID) === profileId);
-        lts = lts.filter(l => (l.profileId || DEFAULT_PROFILE_ID) === profileId);
-        cls = cls.filter(c => (c.profileId || DEFAULT_PROFILE_ID) === profileId || !c.profileId);
-        rls = rls.filter(r => (r.profileId || DEFAULT_PROFILE_ID) === profileId || !r.profileId);
-        divs = divs.filter(d => (d.profileId || DEFAULT_PROFILE_ID) === profileId);
-        cps = cps.filter(c => (c.profileId || DEFAULT_PROFILE_ID) === profileId);
+        accs = accs.filter((a) => (a.profileId || defaultId) === profileId);
+        hlds = hlds.filter((h) => (h.profileId || defaultId) === profileId);
+        lts = lts.filter((l) => (l.profileId || defaultId) === profileId);
+        cls = cls.filter((c) => (c.profileId || defaultId) === profileId || !c.profileId);
+        rls = rls.filter((r) => (r.profileId || defaultId) === profileId || !r.profileId);
+        divs = divs.filter((d) => (d.profileId || defaultId) === profileId);
+        cps = cps.filter((c) => (c.profileId || defaultId) === profileId);
       }
 
-      const recalculatedDivs = divs.map(d => {
+      const recalculatedDivs = divs.map((d) => {
         const rate = CurrencyService.getRate(d.currency, 'CZK');
         return {
           ...d,
@@ -200,6 +260,9 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         closedPositions: cps,
         isLoading: false,
       });
+
+      // Keep budget store synchronized with the newly active profile
+      useBudgetStore.getState().initBudget(profileId).catch(console.warn);
 
       if (hlds.length > 0) {
         get().refreshLivePrices().catch(console.error);
@@ -228,32 +291,58 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   deleteProfile: async (profileId: string) => {
-    if (profileId === DEFAULT_PROFILE_ID || profileId === 'consolidated') return;
+    const { profiles } = get();
+    const target = profiles.find((p) => p.id === profileId);
+    if (!target || target.isDefault || profileId === 'consolidated') return;
 
-    await db.transaction('rw', [db.profiles, db.accounts, db.holdings, db.lots, db.clusters, db.cashLedger], async () => {
-      await db.accounts.where('profileId').equals(profileId).delete();
-      await db.holdings.where('profileId').equals(profileId).delete();
-      await db.lots.where('profileId').equals(profileId).delete();
-      await db.clusters.where('profileId').equals(profileId).delete();
-      await db.cashLedger.where('profileId').equals(profileId).delete();
-      await db.profiles.delete(profileId);
-    });
+    await db.transaction(
+      'rw',
+      [
+        db.profiles,
+        db.accounts,
+        db.holdings,
+        db.lots,
+        db.clusters,
+        db.rules,
+        db.cashLedger,
+        db.dividends,
+        db.salaryConfigs,
+        db.expenseCategories,
+        db.closedPositions,
+      ],
+      async () => {
+        await db.accounts.where('profileId').equals(profileId).delete();
+        await db.holdings.where('profileId').equals(profileId).delete();
+        await db.lots.where('profileId').equals(profileId).delete();
+        await db.clusters.where('profileId').equals(profileId).delete();
+        await db.rules.where('profileId').equals(profileId).delete();
+        await db.cashLedger.where('profileId').equals(profileId).delete();
+        await db.dividends.where('profileId').equals(profileId).delete();
+        await db.salaryConfigs.delete(profileId);
+        await db.expenseCategories.where('profileId').equals(profileId).delete();
+        await db.closedPositions.where('profileId').equals(profileId).delete();
+        await db.profiles.delete(profileId);
+      }
+    );
 
-    const profiles = await db.profiles.toArray();
-    set({ profiles });
-    await get().switchProfile(DEFAULT_PROFILE_ID);
+    const remainingProfiles = await db.profiles.toArray();
+    set({ profiles: remainingProfiles });
+    await get().switchProfile(getDefaultProfileId(remainingProfiles));
     ServerSyncService.pushToBackend().catch(console.warn);
   },
 
   compactDatabase: async () => {
     const report = await StorageCompactionService.compactDatabase();
     await get().switchProfile(get().activeProfileId);
+    ServerSyncService.pushToBackend().catch(console.warn);
     return report;
   },
 
   importSnapshot: async (snapshot: FileSnapshot, profileId?: string) => {
-    const { activeProfileId } = get();
-    const targetProfileId = profileId || (activeProfileId === 'consolidated' ? DEFAULT_PROFILE_ID : activeProfileId);
+    const { activeProfileId, profiles } = get();
+    const fallbackId = getDefaultProfileId(profiles);
+    const targetProfileId =
+      profileId || (activeProfileId === 'consolidated' ? fallbackId : activeProfileId);
 
     const result = await brokerRegistry.detectAndParse(snapshot);
     const accountId = `${targetProfileId}:${result.account.brokerId.toLowerCase()}-${result.account.accountNumber}`;
@@ -269,29 +358,47 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       lastImportAt: new Date().toISOString(),
     };
 
-    // Purge any existing lots/holdings/closedPositions for this account to guarantee no duplicate accumulations
-    await db.lots.where('accountId').equals(accountId).delete();
-    await db.holdings.where('accountId').equals(accountId).delete();
-    await db.closedPositions.where('accountId').equals(accountId).delete();
+    const existingHoldingsForAcc = await db.holdings.where('accountId').equals(accountId).toArray();
+    const lockedByHoldingId = new Map(
+      existingHoldingsForAcc.filter((h) => h.manualClusterLocked).map((h) => [h.id, h])
+    );
 
-    // Also clean any un-prefixed legacy accountId (e.g. "xtb-1726393" vs "profile_lukas_default:xtb-1726393")
+    // Purge any existing records for this account to guarantee no duplicate accumulations
+    await Promise.all([
+      db.lots.where('accountId').equals(accountId).delete(),
+      db.holdings.where('accountId').equals(accountId).delete(),
+      db.closedPositions.where('accountId').equals(accountId).delete(),
+      db.dividends.where('accountId').equals(accountId).delete(),
+      db.cashLedger.where('accountId').equals(accountId).delete(),
+    ]);
+
     const legacyAccountId = `${result.account.brokerId.toLowerCase()}-${result.account.accountNumber}`;
     if (legacyAccountId !== accountId) {
-      await db.lots.where('accountId').equals(legacyAccountId).delete();
-      await db.holdings.where('accountId').equals(legacyAccountId).delete();
-      await db.closedPositions.where('accountId').equals(legacyAccountId).delete();
-      await db.accounts.delete(legacyAccountId);
+      await Promise.all([
+        db.lots.where('accountId').equals(legacyAccountId).delete(),
+        db.holdings.where('accountId').equals(legacyAccountId).delete(),
+        db.closedPositions.where('accountId').equals(legacyAccountId).delete(),
+        db.dividends.where('accountId').equals(legacyAccountId).delete(),
+        db.cashLedger.where('accountId').equals(legacyAccountId).delete(),
+        db.accounts.delete(legacyAccountId),
+      ]);
     }
 
-    // Save account to DB
     await db.accounts.put(account);
 
-    // Save lots
-    const newLots: PositionLot[] = result.lots.map(l => ({
+    const isinByRawTicker = new Map<string, string | undefined>(
+      result.holdings.map((h) => [h.rawTicker, h.isin])
+    );
+
+    // Save lots with consistent ISIN-aware holdingId
+    const newLots: PositionLot[] = result.lots.map((l) => ({
       id: `${accountId}-${l.ticketId}`,
       profileId: targetProfileId,
       accountId,
-      holdingId: `${accountId}:${MarketPriceService.normalizeTicker(l.holdingRawTicker)}`,
+      holdingId: `${accountId}:${MarketPriceService.normalizeTicker(
+        l.holdingRawTicker,
+        isinByRawTicker.get(l.holdingRawTicker)
+      )}`,
       ticketId: l.ticketId,
       type: l.type,
       quantity: l.quantity,
@@ -322,6 +429,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         existingRules
       );
 
+      const lockedPrev = lockedByHoldingId.get(holdingId);
       const holding: Holding = {
         id: holdingId,
         profileId: targetProfileId,
@@ -337,9 +445,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         averageOpenPrice: avgPrice,
         currentPrice: h.reportedCurrentPrice || avgPrice,
         lastPriceUpdate: new Date().toISOString(),
-        clusterId: classification.clusterId,
-        tags: classification.tags,
-        benchmark: classification.benchmark,
+        clusterId: lockedPrev?.clusterId || classification.clusterId,
+        manualClusterLocked: lockedPrev?.manualClusterLocked,
+        tags: lockedPrev ? lockedPrev.tags : classification.tags,
+        benchmark: lockedPrev?.benchmark || classification.benchmark,
       };
 
       newHoldings.push(holding);
@@ -380,9 +489,9 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       await db.closedPositions.bulkPut(closed);
     }
 
-    // Run auto-clustering across all holdings
-    const allHoldings = await db.holdings.toArray();
-    const clusterResult = await NlpClusterService.autoClusterHoldings(allHoldings);
+    // Run auto-clustering strictly within targetProfileId (preserving manual locks)
+    const profileHoldings = await db.holdings.where('profileId').equals(targetProfileId).toArray();
+    const clusterResult = await NlpClusterService.autoClusterHoldings(profileHoldings, targetProfileId);
     await db.holdings.bulkPut(clusterResult.updatedHoldings);
 
     // Run storage compaction automatically after import
@@ -391,7 +500,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     // Refresh state
     await get().switchProfile(activeProfileId);
 
-    // Push to backend In-Memory / Redis storage
+    // Push to backend Redis storage
     ServerSyncService.pushToBackend().catch(console.warn);
 
     return {
@@ -424,10 +533,18 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   loadSampleFiles: async () => {
-    const { activeProfileId } = get();
-    const targetProfileId = activeProfileId === 'consolidated' ? DEFAULT_PROFILE_ID : activeProfileId;
+    const { activeProfileId, profiles } = get();
+    const targetProfileId =
+      activeProfileId === 'consolidated' ? getDefaultProfileId(profiles) : activeProfileId;
 
-    // Reset target profile data first to ensure completely clean, non-duplicated load
+    // Fetch sample files BEFORE mutating Dexie so missing sample_data never wipes existing data
+    const res = await apiFetch('/api/sample-files');
+    if (!res.ok) throw new Error('Nepodařilo se kontaktovat server pro načtení výpisů.');
+    const json = await res.json();
+    if (json.available === false || !Array.isArray(json.files) || json.files.length === 0) {
+      throw new Error('Demo soubory nejsou na tomto serveru k dispozici.');
+    }
+
     await Promise.all([
       db.accounts.where('profileId').equals(targetProfileId).delete(),
       db.holdings.where('profileId').equals(targetProfileId).delete(),
@@ -437,9 +554,6 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       db.closedPositions.where('profileId').equals(targetProfileId).delete(),
     ]);
 
-    const res = await fetch('/api/sample-files');
-    if (!res.ok) throw new Error('Nepodařilo se kontaktovat server pro načtení výpisů.');
-    const json = await res.json();
     const results: Array<{ accountName: string; holdingsCount: number }> = [];
 
     for (const f of json.files) {
@@ -468,7 +582,17 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   resetAndReloadSampleFiles: async () => {
-    // 1. Completely clear all tables to wipe out any accumulated duplicate lots or legacy records
+    const targetProfileId = getDefaultProfileId(get().profiles);
+
+    // 1. Fetch sample statements FIRST before clearing any local/remote data
+    const res = await apiFetch('/api/sample-files');
+    if (!res.ok) throw new Error('Nepodařilo se kontaktovat server pro načtení výpisů.');
+    const json = await res.json();
+    if (json.available === false || !Array.isArray(json.files) || json.files.length === 0) {
+      throw new Error('Demo soubory nejsou na tomto serveru k dispozici.');
+    }
+
+    // 2. Clear portfolio tables safely now that sample files are verified present
     await Promise.all([
       db.accounts.clear(),
       db.holdings.clear(),
@@ -479,10 +603,6 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       db.closedPositions.clear(),
     ]);
 
-    // 2. Fetch sample statements from backend
-    const res = await fetch('/api/sample-files');
-    if (!res.ok) throw new Error('Nepodařilo se kontaktovat server pro načtení výpisů.');
-    const json = await res.json();
     const results: Array<{ accountName: string; holdingsCount: number }> = [];
 
     // 3. Import each snapshot into the default profile cleanly
@@ -500,14 +620,13 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         data: bytes.buffer,
       };
       try {
-        const r = await get().importSnapshot(snapshot, DEFAULT_PROFILE_ID);
+        const r = await get().importSnapshot(snapshot, targetProfileId);
         results.push(r);
       } catch (e) {
         console.error('Failed to import sample file:', f.name, e);
       }
     }
 
-    // 4. Initialize state & refresh quotes with resolved symbols
     await get().initFromDb();
     await get().refreshLivePrices();
     return results;
@@ -528,16 +647,29 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   refreshLivePrices: async () => {
-    const { holdings, isRefreshingPrices } = get();
-    if (holdings.length === 0 || isRefreshingPrices) return;
+    const { holdings, isRefreshingPrices, activeProfileId } = get();
+    const authBefore = useAuthStore.getState();
+    if (holdings.length === 0 || isRefreshingPrices || !authBefore.isAuthenticated) return;
 
+    const epochBefore = authBefore.authSessionEpoch;
+    const profileBefore = activeProfileId;
     set({ isRefreshingPrices: true });
 
     try {
-      const symbols = holdings.map(h => h.normalizedTicker);
+      const symbols = holdings.map((h) => h.normalizedTicker);
       const quotes = await MarketPriceService.fetchQuotes(symbols);
 
-      const updatedHoldings = holdings.map(h => {
+      const authAfter = useAuthStore.getState();
+      if (
+        !authAfter.isAuthenticated ||
+        authAfter.authSessionEpoch !== epochBefore ||
+        get().activeProfileId !== profileBefore
+      ) {
+        set({ isRefreshingPrices: false });
+        return;
+      }
+
+      const updatedHoldings = holdings.map((h) => {
         const q = quotes[h.normalizedTicker];
         if (q && q.price > 0) {
           return {
@@ -556,6 +688,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         isRefreshingPrices: false,
         lastPriceRefreshAt: new Date().toLocaleTimeString(),
       });
+      ServerSyncService.pushToBackend().catch(console.warn);
     } catch (e) {
       console.error('Failed to refresh quotes:', e);
       set({ isRefreshingPrices: false });
@@ -564,29 +697,32 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
   moveHoldingToCluster: async (holdingId: string, clusterId: string) => {
     const { holdings, clusters } = get();
-    const holding = holdings.find(h => h.id === holdingId);
-    const targetCluster = clusters.find(c => c.id === clusterId);
+    const holding = holdings.find((h) => h.id === holdingId);
+    const targetCluster = clusters.find((c) => c.id === clusterId);
     if (!holding) return;
 
-    const updated = {
+    const updated: Holding = {
       ...holding,
       clusterId,
+      manualClusterLocked: true,
       tags: targetCluster ? Array.from(new Set([...holding.tags, targetCluster.name])) : holding.tags,
       benchmark: targetCluster ? targetCluster.name : holding.benchmark,
     };
 
     await db.holdings.put(updated);
     set({
-      holdings: holdings.map(h => h.id === holdingId ? updated : h),
+      holdings: holdings.map((h) => (h.id === holdingId ? updated : h)),
     });
     ServerSyncService.pushToBackend().catch(console.warn);
   },
 
   saveAutoRule: async (pattern: string, clusterId: string, clusterName: string) => {
-    const { activeProfileId } = get();
+    const { activeProfileId, profiles } = get();
+    const targetProfileId =
+      activeProfileId === 'consolidated' ? getDefaultProfileId(profiles) : activeProfileId;
     const newRule: AutoTagRule = {
       id: `rule-${Date.now()}`,
-      profileId: activeProfileId === 'consolidated' ? DEFAULT_PROFILE_ID : activeProfileId,
+      profileId: targetProfileId,
       name: `Auto ${clusterName} for ${pattern}`,
       matchType: 'TOKEN_KEYWORD',
       pattern,
@@ -602,23 +738,23 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     const rules = await db.rules.toArray();
     set({ rules });
 
-    // Re-run clustering
-    const allHoldings = await db.holdings.toArray();
-    const clusterResult = await NlpClusterService.autoClusterHoldings(allHoldings);
+    // Re-run clustering within target profile
+    const profileHoldings = await db.holdings.where('profileId').equals(targetProfileId).toArray();
+    const clusterResult = await NlpClusterService.autoClusterHoldings(profileHoldings, targetProfileId);
     await db.holdings.bulkPut(clusterResult.updatedHoldings);
-    await get().initFromDb();
+    await get().switchProfile(activeProfileId);
     ServerSyncService.pushToBackend().catch(console.warn);
   },
 
   updateHoldingTags: async (holdingId: string, tags: string[]) => {
     const { holdings } = get();
-    const holding = holdings.find(h => h.id === holdingId);
+    const holding = holdings.find((h) => h.id === holdingId);
     if (!holding) return;
 
     const updated = { ...holding, tags };
     await db.holdings.put(updated);
     set({
-      holdings: holdings.map(h => h.id === holdingId ? updated : h),
+      holdings: holdings.map((h) => (h.id === holdingId ? updated : h)),
     });
     ServerSyncService.pushToBackend().catch(console.warn);
   },
@@ -642,6 +778,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         db.holdings.where('profileId').equals(activeProfileId).delete(),
         db.lots.where('profileId').equals(activeProfileId).delete(),
         db.clusters.where('profileId').equals(activeProfileId).delete(),
+        db.rules.where('profileId').equals(activeProfileId).delete(),
         db.cashLedger.where('profileId').equals(activeProfileId).delete(),
         db.dividends.where('profileId').equals(activeProfileId).delete(),
         db.closedPositions.where('profileId').equals(activeProfileId).delete(),
@@ -654,7 +791,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
   updateAccountCash: async (accountId: string, cashBalances: Record<CurrencyCode, number>) => {
     const { accounts } = get();
-    const account = accounts.find(a => a.id === accountId);
+    const account = accounts.find((a) => a.id === accountId);
     if (!account) return;
 
     const updated: Account = {
@@ -665,14 +802,19 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
     await db.accounts.put(updated);
     set({
-      accounts: accounts.map(a => a.id === accountId ? updated : a),
+      accounts: accounts.map((a) => (a.id === accountId ? updated : a)),
     });
     ServerSyncService.pushToBackend().catch(console.warn);
   },
 
-  addCashAccount: async (name: string, balances: Record<CurrencyCode, number>, brokerId: BrokerId = 'BANK') => {
-    const { activeProfileId, accounts } = get();
-    const targetProfileId = activeProfileId === 'consolidated' ? DEFAULT_PROFILE_ID : activeProfileId;
+  addCashAccount: async (
+    name: string,
+    balances: Record<CurrencyCode, number>,
+    brokerId: BrokerId = 'BANK'
+  ) => {
+    const { activeProfileId, accounts, profiles } = get();
+    const targetProfileId =
+      activeProfileId === 'consolidated' ? getDefaultProfileId(profiles) : activeProfileId;
     const accountId = `${targetProfileId}:${brokerId.toLowerCase()}-${Date.now()}`;
 
     let baseCurrency: CurrencyCode = 'CZK';
@@ -710,18 +852,24 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   deleteAccount: async (accountId: string) => {
-    const { accounts, holdings, lots } = get();
+    const { accounts, holdings, lots, dividends, closedPositions } = get();
     await Promise.all([
       db.accounts.delete(accountId),
       db.holdings.where('accountId').equals(accountId).delete(),
       db.lots.where('accountId').equals(accountId).delete(),
+      db.cashLedger.where('accountId').equals(accountId).delete(),
+      db.dividends.where('accountId').equals(accountId).delete(),
+      db.closedPositions.where('accountId').equals(accountId).delete(),
     ]);
 
     set({
-      accounts: accounts.filter(a => a.id !== accountId),
-      holdings: holdings.filter(h => h.accountId !== accountId),
-      lots: lots.filter(l => l.accountId !== accountId),
-      selectedAccountFilter: get().selectedAccountFilter === accountId ? null : get().selectedAccountFilter,
+      accounts: accounts.filter((a) => a.id !== accountId),
+      holdings: holdings.filter((h) => h.accountId !== accountId),
+      lots: lots.filter((l) => l.accountId !== accountId),
+      dividends: dividends.filter((d) => d.accountId !== accountId),
+      closedPositions: closedPositions.filter((c) => c.accountId !== accountId),
+      selectedAccountFilter:
+        get().selectedAccountFilter === accountId ? null : get().selectedAccountFilter,
     });
     ServerSyncService.pushToBackend().catch(console.warn);
   },

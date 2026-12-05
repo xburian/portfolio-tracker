@@ -1,36 +1,57 @@
-import { StorageAdapter, StorageStatus } from './storageAdapter';
+import {
+  resolveKeyPrefix,
+  StorageAdapter,
+  StorageEntry,
+  StorageStatus,
+} from './storageAdapter.js';
 
 interface MemoryItem {
   value: string;
   expiresAt?: number;
 }
 
+interface MemorySet {
+  members: Set<string>;
+  expiresAt?: number;
+}
+
 export class MemoryStorage implements StorageAdapter {
   private store = new Map<string, MemoryItem>();
-  private cleanupInterval: ReturnType<typeof setInterval> | null = null;
+  private sets = new Map<string, MemorySet>();
+  private prefix: string;
 
-  constructor() {
-    // Periodic garbage collection for expired keys every 60s
-    this.cleanupInterval = setInterval(() => {
-      this.purgeExpired();
-    }, 60000);
+  constructor(prefix?: string) {
+    this.prefix = prefix ?? resolveKeyPrefix();
+  }
+
+  private k(key: string): string {
+    return `${this.prefix}${key}`;
+  }
+
+  private isExpired(expiresAt?: number): boolean {
+    return expiresAt !== undefined && expiresAt <= Date.now();
   }
 
   private purgeExpired(): void {
-    const now = Date.now();
     for (const [key, item] of this.store.entries()) {
-      if (item.expiresAt !== undefined && item.expiresAt <= now) {
+      if (this.isExpired(item.expiresAt)) {
         this.store.delete(key);
+      }
+    }
+    for (const [key, setItem] of this.sets.entries()) {
+      if (this.isExpired(setItem.expiresAt)) {
+        this.sets.delete(key);
       }
     }
   }
 
   async get(key: string): Promise<string | null> {
-    const item = this.store.get(key);
+    const fullKey = this.k(key);
+    const item = this.store.get(fullKey);
     if (!item) return null;
 
-    if (item.expiresAt !== undefined && item.expiresAt <= Date.now()) {
-      this.store.delete(key);
+    if (this.isExpired(item.expiresAt)) {
+      this.store.delete(fullKey);
       return null;
     }
 
@@ -39,25 +60,116 @@ export class MemoryStorage implements StorageAdapter {
 
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
     const expiresAt = ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : undefined;
-    this.store.set(key, { value, expiresAt });
+    this.store.set(this.k(key), { value, expiresAt });
+  }
+
+  async setNX(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+    const fullKey = this.k(key);
+    const existing = this.store.get(fullKey);
+    if (existing) {
+      if (this.isExpired(existing.expiresAt)) {
+        this.store.delete(fullKey);
+      } else {
+        return false;
+      }
+    }
+    const expiresAt = ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : undefined;
+    this.store.set(fullKey, { value, expiresAt });
+    return true;
+  }
+
+  async mget(keys: string[]): Promise<(string | null)[]> {
+    return Promise.all(keys.map((key) => this.get(key)));
+  }
+
+  async mset(entries: StorageEntry[]): Promise<void> {
+    for (const entry of entries) {
+      await this.set(entry.key, entry.value, entry.ttlSeconds);
+    }
   }
 
   async del(key: string): Promise<void> {
-    this.store.delete(key);
+    const fullKey = this.k(key);
+    this.store.delete(fullKey);
+    this.sets.delete(fullKey);
+  }
+
+  async delMany(keys: string[]): Promise<void> {
+    for (const key of keys) {
+      await this.del(key);
+    }
   }
 
   async has(key: string): Promise<boolean> {
     return (await this.get(key)) !== null;
   }
 
+  async sadd(key: string, member: string, ttlSeconds?: number): Promise<void> {
+    const fullKey = this.k(key);
+    let entry = this.sets.get(fullKey);
+    if (entry && this.isExpired(entry.expiresAt)) {
+      this.sets.delete(fullKey);
+      entry = undefined;
+    }
+    const expiresAt = ttlSeconds && ttlSeconds > 0 ? Date.now() + ttlSeconds * 1000 : entry?.expiresAt;
+    if (!entry) {
+      entry = { members: new Set(), expiresAt };
+      this.sets.set(fullKey, entry);
+    } else if (expiresAt !== undefined) {
+      entry.expiresAt = expiresAt;
+    }
+    entry.members.add(member);
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    const fullKey = this.k(key);
+    const entry = this.sets.get(fullKey);
+    if (!entry) return [];
+    if (this.isExpired(entry.expiresAt)) {
+      this.sets.delete(fullKey);
+      return [];
+    }
+    return Array.from(entry.members);
+  }
+
+  async srem(key: string, member: string): Promise<void> {
+    const fullKey = this.k(key);
+    const entry = this.sets.get(fullKey);
+    if (!entry) return;
+    if (this.isExpired(entry.expiresAt)) {
+      this.sets.delete(fullKey);
+      return;
+    }
+    entry.members.delete(member);
+  }
+
+  async incrWithTtl(key: string, ttlSeconds: number): Promise<number> {
+    const fullKey = this.k(key);
+    const currentRaw = await this.get(key);
+    if (currentRaw === null) {
+      await this.set(key, '1', ttlSeconds);
+      return 1;
+    }
+    const existing = this.store.get(fullKey);
+    const next = (Number.parseInt(currentRaw, 10) || 0) + 1;
+    this.store.set(fullKey, { value: String(next), expiresAt: existing?.expiresAt });
+    return next;
+  }
+
+  async ping(): Promise<boolean> {
+    return true;
+  }
+
   async keys(pattern?: string): Promise<string[]> {
     this.purgeExpired();
-    const allKeys = Array.from(this.store.keys());
-    if (!pattern || pattern === '*') return allKeys;
+    const unprefixed = Array.from(this.store.keys())
+      .filter((k) => k.startsWith(this.prefix))
+      .map((k) => k.slice(this.prefix.length));
+    if (!pattern || pattern === '*') return unprefixed;
 
-    // Convert simple redis-like pattern to regex (e.g. user:* -> ^user:.*$)
-    const regex = new RegExp('^' + pattern.replace(/\*/g, '.*') + '$');
-    return allKeys.filter((k) => regex.test(k));
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    const regex = new RegExp(`^${escaped}$`);
+    return unprefixed.filter((k) => regex.test(k));
   }
 
   async getStatus(): Promise<StorageStatus> {
@@ -65,16 +177,13 @@ export class MemoryStorage implements StorageAdapter {
     return {
       type: 'memory',
       connected: true,
-      details: 'Local In-Memory storage (zero external dependencies)',
-      keysCount: this.store.size,
+      namespace: this.prefix,
     };
   }
 
   async disconnect(): Promise<void> {
-    if (this.cleanupInterval) {
-      clearInterval(this.cleanupInterval);
-      this.cleanupInterval = null;
-    }
+    this.store.clear();
+    this.sets.clear();
   }
 
   getType(): 'memory' {

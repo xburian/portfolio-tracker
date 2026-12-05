@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import { XtbAdapter } from '@/lib/parsers/xtbParser';
 import { FileSnapshot } from '@/types/broker';

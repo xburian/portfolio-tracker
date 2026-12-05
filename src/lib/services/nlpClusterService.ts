@@ -186,25 +186,40 @@ export class NlpClusterService {
   }
 
   /**
-   * Applies clustering across all holdings and saves rules/clusters to Dexie
+   * Applies clustering across holdings for the given profile (preserving manual cluster locks)
    */
-  static async autoClusterHoldings(holdings: Holding[]): Promise<{
+  static async autoClusterHoldings(holdings: Holding[], profileId?: string): Promise<{
     clusters: Cluster[];
     updatedHoldings: Holding[];
   }> {
-    const userRules = await db.rules.toArray();
+    const allRules = await db.rules.toArray();
+    const userRules = profileId
+      ? allRules.filter(r => !r.profileId || r.profileId === profileId)
+      : allRules;
     const clustersMap = new Map<string, Cluster>();
 
     // Seed canonical clusters
     CANONICAL_BENCHMARKS.forEach(bm => {
       clustersMap.set(bm.id, {
         id: bm.id,
+        profileId,
         name: bm.name,
         color: bm.color,
       });
     });
 
+    const existingClusters = await db.clusters.toArray();
+    existingClusters.forEach(c => {
+      if (!profileId || !c.profileId || c.profileId === profileId) {
+        clustersMap.set(c.id, c);
+      }
+    });
+
     const updatedHoldings: Holding[] = holdings.map(h => {
+      if (h.manualClusterLocked && h.clusterId) {
+        return h;
+      }
+
       const classification = this.classifyHolding(
         { rawTicker: h.rawTicker, name: h.name, isin: h.isin },
         userRules
@@ -213,6 +228,7 @@ export class NlpClusterService {
       if (!clustersMap.has(classification.clusterId)) {
         clustersMap.set(classification.clusterId, {
           id: classification.clusterId,
+          profileId: profileId || h.profileId,
           name: classification.clusterName,
           color: classification.color,
         });

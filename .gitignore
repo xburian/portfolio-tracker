@@ -16,6 +16,8 @@ dist-ssr/
 # Sensitive financial statements & user exports
 sample_data/
 degiro_transactions.*
+portfolio_positions.md
+.vercel
 *.xlsx
 *.xls
 *.pdf
@@ -39,3 +41,4 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+.env*

@@ -1,55 +1,73 @@
 import { CurrencyCode } from '@/types/portfolio';
-import { db } from '@/lib/db';
+import { db, isDbAuthWriteAllowed } from '@/lib/db';
+import { apiFetch } from '@/lib/services/apiClient';
+
+const DEFAULT_RATES: Record<string, number> = {
+  EUR: 1.0,
+  CZK: 25.25,
+  USD: 1.085,
+  GBP: 0.855,
+};
 
 export class CurrencyService {
-  private static ratesCache: Record<string, number> = {
-    EUR: 1.0,
-    CZK: 25.25,
-    USD: 1.085,
-    GBP: 0.855,
-  };
+  private static ratesCache: Record<string, number> = { ...DEFAULT_RATES };
   private static lastFetched = 0;
   private static readonly TTL_MS = 60 * 60 * 1000; // 1 hour
+
+  static hydrateRates(rates: Record<string, number>): void {
+    this.ratesCache = { ...DEFAULT_RATES, ...rates, EUR: 1.0 };
+  }
+
+  static resetForTests(): void {
+    this.ratesCache = { ...DEFAULT_RATES };
+    this.lastFetched = 0;
+  }
 
   static async initRates(): Promise<Record<string, number>> {
     const now = Date.now();
     if (this.lastFetched && now - this.lastFetched < this.TTL_MS) {
-      return this.ratesCache;
+      return { ...this.ratesCache };
     }
 
     try {
-      const res = await fetch('/api/fx');
+      const res = await apiFetch('/api/fx');
       if (res.ok) {
         const data = await res.json();
         if (data.rates) {
-          this.ratesCache = { ...data.rates, EUR: 1.0 };
+          this.ratesCache = { ...DEFAULT_RATES, ...data.rates, EUR: 1.0 };
           this.lastFetched = now;
 
-          // Store in Dexie
-          for (const [curr, r] of Object.entries(this.ratesCache)) {
-            await db.exchangeRates.put({
-              pair: `EUR_${curr}`,
-              rate: r,
-              timestamp: now,
-            });
+          if (isDbAuthWriteAllowed()) {
+            for (const [curr, r] of Object.entries(this.ratesCache)) {
+              await db.exchangeRates.put({
+                pair: `EUR_${curr}`,
+                rate: r,
+                timestamp: now,
+              });
+            }
           }
+          return { ...this.ratesCache };
         }
       }
     } catch (e) {
       console.warn('CurrencyService: FX fetch failed, falling back to cached/default rates', e);
-      // Try reading from Dexie
+    }
+
+    if (isDbAuthWriteAllowed()) {
       try {
         const stored = await db.exchangeRates.toArray();
         if (stored.length > 0) {
-          stored.forEach(s => {
+          stored.forEach((s) => {
             const curr = s.pair.replace('EUR_', '');
             this.ratesCache[curr] = s.rate;
           });
         }
-      } catch {}
+      } catch {
+        // ignore Dexie read fallback
+      }
     }
 
-    return this.ratesCache;
+    return { ...this.ratesCache };
   }
 
   static getRate(from: CurrencyCode, to: CurrencyCode): number {

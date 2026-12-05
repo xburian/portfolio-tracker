@@ -1,4 +1,5 @@
 import { CurrencyCode, MarketQuote } from '@/types/portfolio';
+import { apiFetch } from '@/lib/services/apiClient';
 
 export class MarketPriceService {
   // Suffix mapping for Yahoo Finance
@@ -102,7 +103,7 @@ export class MarketPriceService {
 
     try {
       const uniqueSymbols = Array.from(new Set(normalizedSymbols));
-      const res = await fetch(`/api/quotes?symbols=${encodeURIComponent(uniqueSymbols.join(','))}`);
+      const res = await apiFetch(`/api/quotes?symbols=${encodeURIComponent(uniqueSymbols.join(','))}`);
       if (!res.ok) {
         throw new Error(`Failed to fetch quotes: HTTP ${res.status}`);
       }

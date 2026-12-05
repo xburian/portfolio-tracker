@@ -10,7 +10,7 @@
     font-family: var(--font-sans);
     background-color: #0B0E14;
     color: #F8FAFC;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 

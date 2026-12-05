@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import { DcaRebalanceService } from '../src/lib/services/dcaRebalanceService';
 import { AssetClass, BrokerId, CurrencyCode, ValuationDetail } from '../src/types/portfolio';
 import { TargetAllocationItem } from '../src/types/rebalance';

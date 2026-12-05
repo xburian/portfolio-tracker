@@ -16,10 +16,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "baseUrl": ".",
-    "types": ["bun-types"],
+    "types": ["node", "bun-types"],
     "paths": {
       "@/*": ["src/*"]
     }
   },
-  "include": ["src", "server", "tests"]
+  "include": ["api", "src", "server", "tests"]
 }

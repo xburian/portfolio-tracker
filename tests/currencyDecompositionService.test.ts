@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'vitest';
 import { CurrencyDecompositionService } from '@/lib/services/currencyDecompositionService';
 import { Holding, PositionLot } from '@/types/portfolio';
 

@@ -1,5 +1,6 @@
 import { DividendTransaction, MonthlyDividendAggregate, HoldingDividendSummary, AnnualDividendAggregate, DividendPeriod } from '@/types/dividend';
 import { CurrencyCode, Holding, PositionLot } from '@/types/portfolio';
+import { CurrencyService } from '@/lib/services/currencyService';
 
 export class DividendService {
   /**
@@ -226,18 +227,22 @@ export class DividendService {
       .map(entry => {
         // Calculate cost basis in CZK for this ticker from lots
         const relevantLots = lots.filter(l => {
-          const lotTicker = l.holdingId?.split(':')?.[1] || '';
+          const parts = l.holdingId?.split(':') || [];
+          const lotTicker = parts[parts.length - 1] || '';
           return lotTicker === entry.normalizedTicker;
         });
 
-        const totalCostNative = relevantLots.reduce((acc, l) => acc + (l.quantity * l.openPrice), 0);
+        const totalCostCZK = relevantLots.reduce((acc, l) => {
+          const rateToCZK = CurrencyService.getRate(l.instrumentCurrency, 'CZK');
+          return acc + l.quantity * l.openPrice * rateToCZK;
+        }, 0);
         const effectiveTaxRate = entry.totalGrossCZK > 0
           ? (entry.totalTaxCZK / entry.totalGrossCZK) * 100
           : 0;
 
-        // YoC estimation (simple annualized or total return on capital)
-        const yieldOnCost = totalCostNative > 0
-          ? (entry.totalNetCZK / totalCostNative) * 100
+        // YoC estimation in matching CZK currency
+        const yieldOnCost = totalCostCZK > 0
+          ? (entry.totalNetCZK / totalCostCZK) * 100
           : 0;
 
         return {

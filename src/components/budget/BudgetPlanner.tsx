@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBudgetStore } from '@/lib/stores/useBudgetStore';
 import { usePreferencesStore } from '@/lib/stores/usePreferencesStore';
 import { useCurrencyStore } from '@/lib/stores/useCurrencyStore';
@@ -9,6 +9,7 @@ import { DIPCalculatorCard } from './DIPCalculatorCard';
 
 export const BudgetPlanner: React.FC = () => {
   const salaryConfig = useBudgetStore((s) => s.salaryConfig);
+  const isConsolidatedReadOnly = useBudgetStore((s) => s.isConsolidatedReadOnly);
   const expenses = useBudgetStore((s) => s.expenses);
   const updateSalaryConfig = useBudgetStore((s) => s.updateSalaryConfig);
   const addExpenseCategory = useBudgetStore((s) => s.addExpenseCategory);
@@ -27,6 +28,14 @@ export const BudgetPlanner: React.FC = () => {
   const [tempPayday, setTempPayday] = useState(salaryConfig.paydayDayOfMonth);
   const [tempIncrease, setTempIncrease] = useState(salaryConfig.annualIncreasePercentage);
   const [showSalaryTrajectory, setShowSalaryTrajectory] = useState(true);
+
+  useEffect(() => {
+    if (!isEditingSalary) {
+      setTempSalary(salaryConfig.baseMonthlyNetSalaryCZK);
+      setTempPayday(salaryConfig.paydayDayOfMonth);
+      setTempIncrease(salaryConfig.annualIncreasePercentage);
+    }
+  }, [salaryConfig, isEditingSalary]);
 
   const fiveYearSalary = Math.round(
     salaryConfig.baseMonthlyNetSalaryCZK * Math.pow(1 + (salaryConfig.annualIncreasePercentage || 0) / 100, 5)
@@ -94,6 +103,14 @@ export const BudgetPlanner: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {isConsolidatedReadOnly && (
+        <div className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center gap-2.5 text-xs text-indigo-200">
+          <AlertCircle className="w-4 h-4 text-indigo-400 shrink-0" />
+          <span>
+            Konsolidovaný pohled agreguje rozpočty všech profilů pouze pro čtení. Pro úpravu mzdy nebo výdajů přepněte na konkrétní profil v levém panelu.
+          </span>
+        </div>
+      )}
       {/* 1. Hlavní KPI přehled cashflow */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Čistá mzda + výplata 15. */}

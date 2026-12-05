@@ -6,7 +6,7 @@ import { CurrencyService } from '@/lib/services/currencyService';
 interface CurrencyState {
   displayCurrency: CurrencyCode;
   rates: Record<string, number>;
-  setDisplayCurrency: (curr: CurrencyCode) => void;
+  setDisplayCurrency: (curr: CurrencyCode, skipSync?: boolean) => void;
   updateRates: () => Promise<void>;
   convert: (amount: number, from: CurrencyCode, to?: CurrencyCode) => number;
   formatCurrency: (amount: number, currency?: CurrencyCode) => string;
@@ -22,7 +22,14 @@ export const useCurrencyStore = create<CurrencyState>()(
         USD: 1.085,
         GBP: 0.855,
       },
-      setDisplayCurrency: (displayCurrency) => set({ displayCurrency }),
+      setDisplayCurrency: (displayCurrency, skipSync = false) => {
+        set({ displayCurrency });
+        if (!skipSync) {
+          import('@/lib/services/serverSyncService')
+            .then(({ ServerSyncService }) => ServerSyncService.pushToBackend())
+            .catch(() => {});
+        }
+      },
       updateRates: async () => {
         const rates = await CurrencyService.initRates();
         set({ rates });
@@ -51,6 +58,13 @@ export const useCurrencyStore = create<CurrencyState>()(
         }).format(converted);
       },
     }),
-    { name: 'fintech-currency-settings' }
+    {
+      name: 'fintech-currency-settings',
+      onRehydrateStorage: () => (state) => {
+        if (state?.rates) {
+          CurrencyService.hydrateRates(state.rates);
+        }
+      },
+    }
   )
 );

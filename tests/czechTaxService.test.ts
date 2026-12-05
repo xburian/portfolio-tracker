@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect } from 'vitest';
 import { CzechTaxService } from '@/lib/services/czechTaxService';
 import { ClosedPosition } from '@/types/portfolio';
 import { DividendTransaction } from '@/types/dividend';

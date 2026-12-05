@@ -27,7 +27,7 @@ jobs:
         run: bun run typecheck
 
       - name: Run unit tests
-        run: bun test
+        run: NODE_ENV=test bun run test
 
       - name: Build frontend
         run: bun run build

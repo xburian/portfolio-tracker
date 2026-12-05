@@ -1,5 +1,7 @@
 import { db } from '@/lib/db';
-import { useAuthStore } from '@/lib/stores/useAuthStore';
+import { apiFetch } from '@/lib/services/apiClient';
+import { useAuthStore, ACTIVE_PROFILE_KEY } from '@/lib/stores/useAuthStore';
+import { useCurrencyStore } from '@/lib/stores/useCurrencyStore';
 
 export interface StorageSyncCounts {
   profiles: number;
@@ -24,10 +26,9 @@ export interface StorageSyncResponse {
 
 export interface StorageInspectResponse {
   storage: {
-    type: 'memory' | 'redis';
+    type: 'memory' | 'redis' | 'upstash';
     connected: boolean;
-    details?: string;
-    keysCount?: number;
+    namespace?: string;
   };
   totalKeys: number;
   authKeysCount: number;
@@ -36,20 +37,55 @@ export interface StorageInspectResponse {
   keys: string[];
 }
 
+export type PullBackendResult =
+  | { status: 'restored'; syncedAt: string | null }
+  | { status: 'empty' }
+  | { status: 'error'; error: string };
+
 export class ServerSyncService {
   private static debounceTimer: ReturnType<typeof setTimeout> | null = null;
   private static isSyncing = false;
+  private static dirty = false;
   private static lastSyncedAt: string | null = null;
+  private static activeController: AbortController | null = null;
+  private static pendingResolvers: Array<(res: StorageSyncResponse | null) => void> = [];
 
   public static getLastSyncedAt(): string | null {
     return this.lastSyncedAt;
   }
 
-  /**
-   * Pushes all client database tables (Dexie) into backend In-Memory / Redis storage.
-   * Debounced by default to coalesce rapid successive operations.
-   */
+  public static resetSyncMeta(): void {
+    this.lastSyncedAt = null;
+  }
+
+  public static cancelPendingPush(): void {
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    this.dirty = false;
+    if (this.activeController) {
+      this.activeController.abort();
+      this.activeController = null;
+    }
+    const resolvers = this.pendingResolvers.splice(0);
+    for (const resolve of resolvers) {
+      resolve(null);
+    }
+  }
+
+  public static resetForTests(): void {
+    this.cancelPendingPush();
+    this.isSyncing = false;
+    this.lastSyncedAt = null;
+  }
+
   public static async pushToBackend(immediate = false): Promise<StorageSyncResponse | null> {
+    const authState = useAuthStore.getState();
+    if (!authState.isAuthenticated || authState.syncBlocked) {
+      return null;
+    }
+
     if (this.debounceTimer) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -57,19 +93,41 @@ export class ServerSyncService {
 
     if (!immediate) {
       return new Promise((resolve) => {
+        this.pendingResolvers.push(resolve);
         this.debounceTimer = setTimeout(async () => {
+          this.debounceTimer = null;
           const res = await this.executePush();
-          resolve(res);
+          const resolvers = this.pendingResolvers.splice(0);
+          for (const r of resolvers) r(res);
         }, 300);
       });
     }
 
-    return this.executePush();
+    const res = await this.executePush();
+    const resolvers = this.pendingResolvers.splice(0);
+    for (const r of resolvers) r(res);
+    return res;
   }
 
   private static async executePush(): Promise<StorageSyncResponse | null> {
-    if (this.isSyncing) return null;
+    const authState = useAuthStore.getState();
+    if (!authState.isAuthenticated || !authState.user || authState.syncBlocked) {
+      return null;
+    }
+
+    if (this.isSyncing) {
+      this.dirty = true;
+      return null;
+    }
+
     this.isSyncing = true;
+    this.dirty = false;
+    const epochAtStart = authState.authSessionEpoch;
+    const userIdAtStart = authState.user.id;
+    const controller = new AbortController();
+    this.activeController = controller;
+
+    authState.setSyncState('syncing', null);
 
     try {
       const [
@@ -98,6 +156,21 @@ export class ServerSyncService {
         db.expenseCategories.toArray(),
       ]);
 
+      // Verify session has not changed during Dexie read
+      const currentAuth = useAuthStore.getState();
+      if (
+        !currentAuth.isAuthenticated ||
+        currentAuth.authSessionEpoch !== epochAtStart ||
+        currentAuth.user?.id !== userIdAtStart ||
+        currentAuth.syncBlocked
+      ) {
+        return null;
+      }
+
+      const activeProfileId =
+        typeof localStorage !== 'undefined' ? localStorage.getItem(ACTIVE_PROFILE_KEY) : null;
+      const displayCurrency = useCurrencyStore.getState().displayCurrency;
+
       const payload = {
         data: {
           profiles,
@@ -112,153 +185,175 @@ export class ServerSyncService {
           salaryConfigs,
           expenseCategories,
         },
+        preferences: {
+          displayCurrency,
+          activeProfileId,
+        },
       };
 
-      const token = useAuthStore.getState().accessToken;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const res = await fetch('/api/sync', {
+      const res = await apiFetch('/api/sync', {
         method: 'POST',
-        headers,
-        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify(payload),
       });
 
+      const afterAuth = useAuthStore.getState();
+      if (
+        !afterAuth.isAuthenticated ||
+        afterAuth.authSessionEpoch !== epochAtStart ||
+        afterAuth.user?.id !== userIdAtStart
+      ) {
+        return null;
+      }
+
       if (!res.ok) {
-        console.warn('Failed to push portfolio to backend storage:', res.status);
+        const errBody = await res.json().catch(() => ({}));
+        const msg = errBody.error || `HTTP ${res.status}`;
+        afterAuth.setSyncState('error', msg);
         return null;
       }
 
       const result: StorageSyncResponse = await res.json();
       this.lastSyncedAt = result.syncedAt || new Date().toISOString();
-
-      // Trigger status refresh so keys count and breakdown update in UI
-      useAuthStore.getState().fetchStorageStatus().catch(() => {});
-
+      afterAuth.setSyncState('synced', null);
+      afterAuth.fetchStorageStatus().catch(() => {});
       return result;
-    } catch (err) {
-      console.warn('Backend storage sync push error:', err);
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        const afterAuth = useAuthStore.getState();
+        if (afterAuth.isAuthenticated && afterAuth.authSessionEpoch === epochAtStart) {
+          afterAuth.setSyncState('error', err?.message || 'Chyba synchronizace s databází');
+        }
+      }
       return null;
     } finally {
+      if (this.activeController === controller) {
+        this.activeController = null;
+      }
       this.isSyncing = false;
+
+      if (this.dirty) {
+        this.dirty = false;
+        const stillSameAuth = useAuthStore.getState();
+        if (
+          stillSameAuth.isAuthenticated &&
+          stillSameAuth.authSessionEpoch === epochAtStart &&
+          stillSameAuth.user?.id === userIdAtStart &&
+          !stillSameAuth.syncBlocked
+        ) {
+          await this.executePush();
+        }
+      }
     }
   }
 
-  /**
-   * Pulls all portfolio & budget data from backend In-Memory / Redis storage into client Dexie.
-   * Returns true if data was retrieved and restored.
-   */
-  public static async pullFromBackend(): Promise<boolean> {
+  public static async pullFromBackend(): Promise<PullBackendResult> {
+    const authState = useAuthStore.getState();
+    if (!authState.isAuthenticated || !authState.user) {
+      return { status: 'error', error: 'Nepřihlášený uživatel' };
+    }
+
+    const epochAtStart = authState.authSessionEpoch;
+    const userIdAtStart = authState.user.id;
+
     try {
-      const token = useAuthStore.getState().accessToken;
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
+      const res = await apiFetch('/api/sync', { method: 'GET' });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        return {
+          status: 'error',
+          error: errBody.error || `Nepodařilo se načíst data ze serveru (HTTP ${res.status})`,
+        };
       }
-
-      const res = await fetch('/api/sync', {
-        method: 'GET',
-        headers,
-        credentials: 'include',
-      });
-
-      if (!res.ok) return false;
 
       const body = await res.json();
-      if (!body.hasData || !body.data) return false;
+      const afterAuth = useAuthStore.getState();
+      if (
+        !afterAuth.isAuthenticated ||
+        afterAuth.authSessionEpoch !== epochAtStart ||
+        afterAuth.user?.id !== userIdAtStart
+      ) {
+        return { status: 'error', error: 'Relace byla změněna během načítání' };
+      }
+
+      if (!body.hasData || !body.data) {
+        return { status: 'empty' };
+      }
 
       const data = body.data;
+      await db.transaction(
+        'rw',
+        [
+          db.profiles,
+          db.accounts,
+          db.holdings,
+          db.lots,
+          db.clusters,
+          db.rules,
+          db.cashLedger,
+          db.dividends,
+          db.closedPositions,
+          db.salaryConfigs,
+          db.expenseCategories,
+        ],
+        async () => {
+          const tablePairs: Array<[any, any[] | undefined]> = [
+            [db.profiles, data.profiles],
+            [db.accounts, data.accounts],
+            [db.holdings, data.holdings],
+            [db.lots, data.lots],
+            [db.clusters, data.clusters],
+            [db.rules, data.rules],
+            [db.cashLedger, data.cashLedger],
+            [db.dividends, data.dividends],
+            [db.closedPositions, data.closedPositions],
+            [db.salaryConfigs, data.salaryConfigs],
+            [db.expenseCategories, data.expenseCategories],
+          ];
 
-      await db.transaction('rw', [
-        db.profiles,
-        db.accounts,
-        db.holdings,
-        db.lots,
-        db.clusters,
-        db.rules,
-        db.cashLedger,
-        db.dividends,
-        db.closedPositions,
-        db.salaryConfigs,
-        db.expenseCategories,
-      ], async () => {
-        if (data.profiles && data.profiles.length > 0) {
-          await db.profiles.clear();
-          await db.profiles.bulkAdd(data.profiles);
+          for (const [table, rows] of tablePairs) {
+            await table.clear();
+            if (Array.isArray(rows) && rows.length > 0) {
+              await table.bulkAdd(rows);
+            }
+          }
         }
-        if (data.accounts && data.accounts.length > 0) {
-          await db.accounts.clear();
-          await db.accounts.bulkAdd(data.accounts);
+      );
+
+      if (body.preferences) {
+        if (body.preferences.displayCurrency) {
+          useCurrencyStore.getState().setDisplayCurrency(body.preferences.displayCurrency, true);
         }
-        if (data.holdings && data.holdings.length > 0) {
-          await db.holdings.clear();
-          await db.holdings.bulkAdd(data.holdings);
+        if (typeof localStorage !== 'undefined') {
+          if (body.preferences.activeProfileId) {
+            localStorage.setItem(ACTIVE_PROFILE_KEY, body.preferences.activeProfileId);
+          } else {
+            localStorage.removeItem(ACTIVE_PROFILE_KEY);
+          }
         }
-        if (data.lots && data.lots.length > 0) {
-          await db.lots.clear();
-          await db.lots.bulkAdd(data.lots);
-        }
-        if (data.clusters && data.clusters.length > 0) {
-          await db.clusters.clear();
-          await db.clusters.bulkAdd(data.clusters);
-        }
-        if (data.rules && data.rules.length > 0) {
-          await db.rules.clear();
-          await db.rules.bulkAdd(data.rules);
-        }
-        if (data.cashLedger && data.cashLedger.length > 0) {
-          await db.cashLedger.clear();
-          await db.cashLedger.bulkAdd(data.cashLedger);
-        }
-        if (data.dividends && data.dividends.length > 0) {
-          await db.dividends.clear();
-          await db.dividends.bulkAdd(data.dividends);
-        }
-        if (data.closedPositions && data.closedPositions.length > 0) {
-          await db.closedPositions.clear();
-          await db.closedPositions.bulkAdd(data.closedPositions);
-        }
-        if (data.salaryConfigs && data.salaryConfigs.length > 0) {
-          await db.salaryConfigs.clear();
-          await db.salaryConfigs.bulkAdd(data.salaryConfigs);
-        }
-        if (data.expenseCategories && data.expenseCategories.length > 0) {
-          await db.expenseCategories.clear();
-          await db.expenseCategories.bulkAdd(data.expenseCategories);
-        }
-      });
+      }
 
       this.lastSyncedAt = body.meta?.syncedAt || new Date().toISOString();
-      return true;
-    } catch (err) {
-      console.warn('Backend storage sync pull error:', err);
-      return false;
+      afterAuth.setSyncState('synced', null);
+      return { status: 'restored', syncedAt: this.lastSyncedAt };
+    } catch (err: any) {
+      return {
+        status: 'error',
+        error: err?.message || 'Chyba spojení při načítání dat ze serveru',
+      };
     }
   }
 
-  /**
-   * Clears backend stored data for current user.
-   */
   public static async clearBackend(): Promise<boolean> {
+    const authState = useAuthStore.getState();
+    if (!authState.isAuthenticated || authState.syncBlocked) return false;
+
     try {
-      const token = useAuthStore.getState().accessToken;
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-
-      const res = await fetch('/api/sync', {
-        method: 'DELETE',
-        headers,
-        credentials: 'include',
-      });
-
+      const res = await apiFetch('/api/sync', { method: 'DELETE' });
       if (res.ok) {
+        this.lastSyncedAt = null;
+        useAuthStore.getState().setSyncState('idle', null);
         useAuthStore.getState().fetchStorageStatus().catch(() => {});
         return true;
       }
@@ -268,12 +363,10 @@ export class ServerSyncService {
     }
   }
 
-  /**
-   * Diagnostic inspect of backend storage (keys, counts, breakdowns).
-   */
   public static async inspectStorage(): Promise<StorageInspectResponse | null> {
+    if (!useAuthStore.getState().isAuthenticated) return null;
     try {
-      const res = await fetch('/api/storage/inspect');
+      const res = await apiFetch('/api/storage/inspect');
       if (res.ok) {
         return (await res.json()) as StorageInspectResponse;
       }
