@@ -20,7 +20,7 @@ export const TruncatedTextWithTooltip: React.FC<TruncatedTextWithTooltipProps> =
     <Tooltip.Provider delayDuration={150}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <span className={`block truncate cursor-default ${maxWidthClass} ${className}`}>
+          <span className={`block min-w-0 max-w-full truncate cursor-default ${maxWidthClass} ${className}`}>
             {children || text}
           </span>
         </Tooltip.Trigger>
@@ -31,8 +31,8 @@ export const TruncatedTextWithTooltip: React.FC<TruncatedTextWithTooltipProps> =
             sideOffset={5}
             className="z-50 max-w-sm rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-2 text-xs text-slate-100 shadow-2xl backdrop-blur-md animate-in fade-in-0 zoom-in-95"
           >
-            <p className="font-semibold text-white leading-snug">{text}</p>
-            {subtext && <p className="text-[11px] font-mono text-slate-400 mt-1">{subtext}</p>}
+            <p className="font-semibold text-white leading-snug break-words">{text}</p>
+            {subtext && <p className="text-[11px] font-mono text-slate-400 mt-1 break-words">{subtext}</p>}
             <Tooltip.Arrow className="fill-slate-900 stroke-slate-700/80" />
           </Tooltip.Content>
         </Tooltip.Portal>

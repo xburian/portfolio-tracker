@@ -177,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <Tooltip.Provider delayDuration={150} skipDelayDuration={100}>
       <aside
         aria-label="Hlavní navigace"
-        className={`flex flex-col h-full bg-[#0D1117]/95 backdrop-blur-xl border-r border-slate-800/80 transition-[width] duration-200 ease-in-out ${
+        className={`flex flex-col h-full overflow-hidden bg-[#0D1117]/95 backdrop-blur-xl border-r border-slate-800/80 transition-[width] duration-200 ease-in-out ${
           isMobileDrawer ? 'w-72 max-w-[85vw]' : isCompact ? 'w-[72px]' : 'w-64'
         }`}
       >
@@ -252,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <Upload className="w-4 h-4 shrink-0" />
-              {!isCompact && <span>Nahrát výpis</span>}
+              {!isCompact && <span className="truncate">Nahrát výpis</span>}
             </button>
           </SidebarTooltip>
         </div>
@@ -388,16 +388,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border-transparent'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-2.5 min-w-0">
                   {privacyMode ? (
                     <EyeOff className="w-4 h-4 text-amber-400 shrink-0" />
                   ) : (
                     <Eye className="w-4 h-4 shrink-0" />
                   )}
-                  {!isCompact && <span>{privacyMode ? 'Skryté částky' : 'Soukromý režim'}</span>}
+                  {!isCompact && <span className="truncate">{privacyMode ? 'Skryté částky' : 'Soukromý režim'}</span>}
                 </span>
                 {!isCompact && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 shrink-0">
                     P
                   </span>
                 )}
@@ -418,16 +418,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     isCompact ? 'w-10 h-10 mx-auto justify-center' : 'w-full justify-between px-2.5 py-2'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-2.5 min-w-0">
                     <RefreshCw
                       className={`w-4 h-4 text-indigo-400 shrink-0 ${
                         isRefreshingPrices ? 'animate-spin' : ''
                       }`}
                     />
-                    {!isCompact && <span>Živé ceny</span>}
+                    {!isCompact && <span className="truncate">Živé ceny</span>}
                   </span>
                   {!isCompact && lastPriceRefreshAt && (
-                    <span className="text-[10px] font-mono text-slate-500">
+                    <span className="text-[10px] font-mono text-slate-500 shrink-0">
                       {lastPriceRefreshAt}
                     </span>
                   )}
@@ -447,7 +447,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     <Settings2 className="w-4 h-4 shrink-0" />
-                    {!isCompact && <span>Správa dat</span>}
+                    {!isCompact && <span className="truncate">Správa dat</span>}
                   </button>
                 </DropdownMenu.Trigger>
               </SidebarTooltip>
@@ -501,7 +501,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </DropdownMenu.Root>
 
             {serviceMsg && !isCompact && (
-              <div className="px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-[10px] text-indigo-300">
+              <div className="px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-[10px] text-indigo-300 break-words">
                 {serviceMsg}
               </div>
             )}

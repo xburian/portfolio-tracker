@@ -105,14 +105,14 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
             : 'border-slate-800/80 bg-slate-900/50 hover:bg-slate-900/70 hover:border-slate-700'
         }`}
       >
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <div className={`p-1.5 rounded-xl ${badgeColor}`}>
+        <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className={`p-1.5 rounded-xl shrink-0 ${badgeColor}`}>
               <Icon className="w-4 h-4" />
             </div>
-            <span className="text-xs font-bold text-white tracking-tight">{tier.name}</span>
+            <span className="text-xs font-bold text-white tracking-tight truncate">{tier.name}</span>
           </div>
-          <span className="text-[10px] font-mono font-bold text-indigo-400">
+          <span className="text-[10px] font-mono font-bold text-indigo-400 shrink-0 whitespace-nowrap">
             {tier.progressPercentage.toFixed(1)} %
           </span>
         </div>
@@ -126,17 +126,17 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <span className="text-[10px] text-slate-400 font-mono">Cílové portfolio:</span>
             <MoneyDisplay amount={tier.targetPortfolioCZK} className="text-xs font-bold text-slate-100 font-mono" />
           </div>
-          <div className="flex items-baseline justify-between text-[10px] text-slate-400 font-mono">
+          <div className="flex flex-wrap items-baseline justify-between gap-1 text-[10px] text-slate-400 font-mono">
             <span>Renta měsíčně:</span>
             <MoneyDisplay amount={tier.monthlyExpenseCZK} className="text-slate-300 font-semibold" />
           </div>
-          <div className="flex items-baseline justify-between text-[10px] pt-1.5 border-t border-slate-800/60 font-mono">
+          <div className="flex flex-wrap items-baseline justify-between gap-1 text-[10px] pt-1.5 border-t border-slate-800/60 font-mono">
             <span className="text-slate-500">Čas k dosažení:</span>
-            <span className="font-bold text-emerald-400">
+            <span className="font-bold text-emerald-400 whitespace-nowrap">
               {tier.reachable ? `Za ${tier.yearsToFIRE} let (${tier.fireDate})` : 'Nedosažitelné'}
             </span>
           </div>
@@ -146,18 +146,18 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
   };
 
   return (
-    <div className="glass-panel p-6 rounded-2xl space-y-6">
+    <div className="glass-panel p-6 rounded-2xl space-y-6 overflow-hidden">
       {/* 1. Header & SWR Control Bar */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500/20 to-amber-500/20 text-rose-400 border border-rose-500/30">
+      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div className="min-w-0">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500/20 to-amber-500/20 text-rose-400 border border-rose-500/30 shrink-0">
               <Flame className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-white tracking-tight flex flex-wrap items-center gap-2">
                 <span>FIRE Command Center & Úrovně svobody</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold whitespace-nowrap">
                   § 4 ZDP 0% daň
                 </span>
               </h3>
@@ -191,8 +191,8 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
       {/* 2. Crossover Point & Liquid Runway Banner */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Bod zlomu (Crossover Point) */}
-        <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-950/30 to-slate-900/60 border border-indigo-500/30 flex items-start justify-between">
-          <div>
+        <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-950/30 to-slate-900/60 border border-indigo-500/30 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-indigo-400 text-xs font-bold uppercase tracking-wider mb-1">
               <Sparkles className="w-4 h-4" />
               <span>Bod zlomu (Crossover Point)</span>
@@ -223,8 +223,8 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
         </div>
 
         {/* Likvidní polštář & Runway */}
-        <div className="p-4 rounded-xl bg-gradient-to-br from-slate-900/60 to-emerald-950/20 border border-emerald-500/30 flex items-start justify-between">
-          <div>
+        <div className="p-4 rounded-xl bg-gradient-to-br from-slate-900/60 to-emerald-950/20 border border-emerald-500/30 flex items-start justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
               <ShieldCheck className="w-4 h-4" />
               <span>Finanční polštář & Runway</span>
@@ -247,7 +247,7 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
       </div>
 
       {/* 3. Multi-tier FIRE Matrix Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Lean FIRE */}
         {renderTierCard(
           tiers.lean,
@@ -286,17 +286,17 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
       </div>
 
       {/* 4. Coast FIRE & Barista Customizer Deck */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 pt-2">
         {/* Coast FIRE Karta */}
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4 min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
                 <Zap className="w-4 h-4" />
               </div>
               <h4 className="text-sm font-bold text-white tracking-tight">Coast FIRE (Pasivní dorůstání)</h4>
             </div>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border shrink-0 whitespace-nowrap ${
               coastFIRE.isCoastingAchieved
                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                 : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
@@ -309,10 +309,10 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
             Množství kapitálu potřebné <strong>DNES</strong>, aby složené úročení samo bez jediného dalšího vkladu dorostlo k plnému Standard FIRE v cílovém věku.
           </p>
 
-          <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-            <div className="p-3 rounded-xl bg-slate-950/50 border border-slate-800">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+            <div className="p-3 rounded-xl bg-slate-950/50 border border-slate-800 min-w-0">
               <span className="text-[10px] text-slate-500 block">Věk: Nyní vs Odchod</span>
-              <div className="flex items-center gap-2 mt-1">
+              <div className="flex flex-wrap items-center gap-2 mt-1">
                 <input
                   type="number"
                   value={currentAge}
@@ -346,15 +346,15 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
         </div>
 
         {/* Barista FIRE Simulátor */}
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-4 min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
                 <Coffee className="w-4 h-4" />
               </div>
               <h4 className="text-sm font-bold text-white tracking-tight">Barista FIRE (Částečný úvazek / Freelance)</h4>
             </div>
-            <span className="text-xs font-mono font-bold text-emerald-400">
+            <span className="text-xs font-mono font-bold text-emerald-400 shrink-0 whitespace-nowrap">
               {baristaIncome.toLocaleString()} Kč / měs
             </span>
           </div>
@@ -373,16 +373,16 @@ export const FIREHubCard: React.FC<FIREHubCardProps> = ({
               onChange={(e) => setBaristaIncome(parseInt(e.target.value, 10))}
               className="w-full accent-emerald-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
             />
-            <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-[10px] text-slate-500 font-mono">
               <span>0 Kč (plný FIRE)</span>
-              <span>15 000 Kč</span>
+              <span className="hidden sm:inline">15 000 Kč</span>
               <span className="text-emerald-400 font-bold">20 000 Kč (výchozí)</span>
-              <span>30 000 Kč</span>
+              <span className="hidden sm:inline">30 000 Kč</span>
               <span>40 000 Kč</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-xs font-mono pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono pt-1">
             <div className="p-2.5 rounded-xl bg-slate-950/50 border border-slate-800">
               <span className="text-[10px] text-slate-500 block">Z portfolia stačí čerpat:</span>
               <MoneyDisplay amount={tiers.barista.monthlyExpenseCZK} className="text-xs font-bold text-slate-200 mt-0.5 block" />

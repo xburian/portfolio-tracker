@@ -217,17 +217,17 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
     : null;
 
   return (
-    <div className="flex flex-col gap-4 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-md">
+    <div className="flex flex-col gap-4 p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl backdrop-blur-md overflow-hidden">
       {/* Top Header & Mode Switcher */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pb-2 border-b border-slate-800/80">
+        <div className="flex items-start sm:items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
             <TrendingUp className="w-4 h-4" />
           </div>
-          <div>
-            <h4 className="text-sm font-bold text-white flex items-center gap-2">
+          <div className="min-w-0">
+            <h4 className="text-sm font-bold text-white flex flex-wrap items-center gap-2">
               <span>Zobrazení trajektorie bohatství</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono whitespace-nowrap">
                 {data.length} milníků
               </span>
             </h4>
@@ -255,7 +255,7 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
             </button>
           )}
 
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
             <button
               type="button"
               onClick={() => setChartMode('assets')}
@@ -598,7 +598,7 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
       {activeCoord && (
         <div className="p-4 rounded-xl bg-slate-950/90 border border-slate-800 shadow-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 font-mono text-xs">
           {/* 1. Období a celková hodnota */}
-          <div>
+          <div className="min-w-0">
             <div className="text-[11px] text-slate-400 mb-0.5">
               {activeCoord.point.month === 0
                 ? 'Výchozí stav'
@@ -613,9 +613,9 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
           </div>
 
           {/* 2. Akcie & ETF */}
-          <div className="border-l border-slate-800/80 pl-3">
+          <div className="border-t pt-3 sm:border-t-0 sm:pt-0 xl:border-l xl:pl-3 border-slate-800/80 min-w-0">
             <div className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1.5 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0" />
               <span>Akcie & ETF:</span>
             </div>
             <div className="text-base font-bold text-emerald-400">
@@ -627,9 +627,9 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
           </div>
 
           {/* 3. Spořící účet */}
-          <div className="border-l border-slate-800/80 pl-3">
+          <div className="border-t pt-3 lg:border-t-0 lg:pt-0 xl:border-l xl:pl-3 border-slate-800/80 min-w-0">
             <div className="text-[11px] text-sky-400 font-semibold flex items-center gap-1.5 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-sky-400 inline-block" />
+              <span className="w-2 h-2 rounded-full bg-sky-400 inline-block shrink-0" />
               <span>Spořící účet:</span>
             </div>
             <div className="text-base font-bold text-sky-400">
@@ -646,7 +646,7 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
           </div>
 
           {/* 4. Složený zisk celkem */}
-          <div className="border-l border-slate-800/80 pl-3">
+          <div className="border-t pt-3 xl:border-t-0 xl:pt-0 xl:border-l xl:pl-3 border-slate-800/80 min-w-0">
             <div className="text-[11px] text-slate-400 mb-0.5">Složený úrok (zisk celkem):</div>
             <div className="text-base font-bold text-emerald-300">
               +<MoneyDisplay amount={activeCoord.point.compoundInterestGain} />
@@ -662,14 +662,14 @@ export const ProjectionChart: React.FC<ProjectionChartProps> = ({ data }) => {
 
           {/* 5. Rozptyl / Pásmo volatility */}
           {activeCoord.point.varianceUpperValue !== undefined && activeCoord.point.varianceLowerValue !== undefined && (
-            <div className="border-l border-indigo-500/30 pl-3">
+            <div className="border-t pt-3 xl:border-t-0 xl:pt-0 xl:border-l xl:pl-3 border-indigo-500/30 min-w-0">
               <div className="text-[11px] text-indigo-400 font-semibold flex items-center gap-1.5 mb-0.5">
-                <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
+                <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block shrink-0" />
                 <span>Rozptyl {activeCoord.point.dispersionPercent !== undefined ? `(±${activeCoord.point.dispersionPercent} %)` : ''}:</span>
               </div>
-              <div className="text-xs font-bold text-indigo-300">
+              <div className="text-xs font-bold text-indigo-300 flex flex-wrap items-center gap-1">
                 <MoneyDisplay amount={activeCoord.point.varianceLowerValue} />
-                <span className="text-slate-500 font-normal mx-1">–</span>
+                <span className="text-slate-500 font-normal">–</span>
                 <MoneyDisplay amount={activeCoord.point.varianceUpperValue} />
               </div>
               <div className="text-[10px] text-slate-400 pt-0.5">

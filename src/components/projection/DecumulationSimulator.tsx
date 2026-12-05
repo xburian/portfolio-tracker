@@ -92,16 +92,16 @@ export const DecumulationSimulator: React.FC<DecumulationSimulatorProps> = ({
   const hoveredPoint = hoverIndex !== null ? decumulationData[hoverIndex] : null;
 
   return (
-    <div className="glass-panel p-6 rounded-2xl space-y-6">
+    <div className="glass-panel p-6 rounded-2xl space-y-6 overflow-hidden">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500/20 to-indigo-500/20 text-rose-400 border border-rose-500/30">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div className="min-w-0">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-gradient-to-tr from-rose-500/20 to-indigo-500/20 text-rose-400 border border-rose-500/30 shrink-0">
               <TrendingDown className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-white tracking-tight flex flex-wrap items-center gap-2">
                 <span>Simulátor čerpání renty (Post-FIRE Decumulation)</span>
                 {stressTestEnabled && (
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold animate-pulse">
@@ -117,7 +117,7 @@ export const DecumulationSimulator: React.FC<DecumulationSimulatorProps> = ({
         </div>
 
         {/* Horizon selector buttons */}
-        <div className="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800 shrink-0">
           {[20, 30, 40, 50].map((yr) => (
             <button
               key={yr}
@@ -135,9 +135,9 @@ export const DecumulationSimulator: React.FC<DecumulationSimulatorProps> = ({
       </div>
 
       {/* 2. Ovládací parametry */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-xs font-mono">
         {/* Počáteční portfolio */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 min-w-0">
           <span className="text-slate-400 text-[11px] block">Výchozí portfolio v akciích:</span>
           <div className="flex items-center gap-2 mt-1">
             <input
@@ -179,9 +179,9 @@ export const DecumulationSimulator: React.FC<DecumulationSimulatorProps> = ({
         </div>
 
         {/* Roční výnos & inflace */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 min-w-0">
           <span className="text-slate-400 text-[11px] block">Výnos trhu vs Inflace:</span>
-          <div className="flex items-center justify-between gap-2 mt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
             <div className="flex items-center gap-1">
               <span className="text-slate-500 text-[10px]">Výnos:</span>
               <input
@@ -239,9 +239,9 @@ export const DecumulationSimulator: React.FC<DecumulationSimulatorProps> = ({
       </div>
 
       {/* 4. Interaktivní graf vývoje bohatství při čerpání */}
-      <div className="relative p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80">
-        <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
-          <div className="flex items-center gap-4">
+      <div className="relative p-4 rounded-2xl bg-slate-950/60 border border-slate-800/80 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 mb-2">
+          <div className="flex flex-wrap items-center gap-4">
             <span className="flex items-center gap-1.5">
               <span className="w-3 h-0.5 bg-rose-400 inline-block" />
               <span>Nominální majetek</span>
@@ -258,7 +258,7 @@ export const DecumulationSimulator: React.FC<DecumulationSimulatorProps> = ({
 
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="w-full h-auto overflow-visible select-none"
+          className="w-full h-auto overflow-hidden select-none"
           onMouseLeave={() => setHoverIndex(null)}
         >
           <defs>

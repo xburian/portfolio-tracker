@@ -10,13 +10,13 @@ interface MilestoneListProps {
 
 export const MilestoneList: React.FC<MilestoneListProps> = ({ milestones, currentValue }) => {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {milestones.map((m) => {
         const isReached = currentValue >= m.targetAmount;
         return (
           <div
             key={m.targetAmount}
-            className={`p-3.5 rounded-2xl border transition-all ${
+            className={`p-3.5 rounded-2xl border min-w-0 overflow-hidden transition-all ${
               isReached
                 ? 'bg-emerald-950/20 border-emerald-500/40'
                 : 'glass-panel border-slate-800/80'
@@ -34,11 +34,11 @@ export const MilestoneList: React.FC<MilestoneListProps> = ({ milestones, curren
             <div className="mt-2">
               <MoneyDisplay
                 amount={m.targetAmount}
-                className="text-base font-bold text-slate-100 tracking-tight"
+                className="text-sm sm:text-base font-bold text-slate-100 tracking-tight"
               />
             </div>
 
-            <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] font-mono">
+            <div className="mt-2 pt-2 border-t border-slate-800/60 flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono">
               <span className="text-slate-500">
                 {isReached ? 'Dosaženo!' : `${m.years} let`}
               </span>

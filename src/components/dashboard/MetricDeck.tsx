@@ -34,9 +34,9 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
     ? ((summary.totalCashValue / summary.totalNav) * 100).toFixed(1)
     : '0';
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
       {/* 1. Celková hodnota portfolia */}
-      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
+      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative min-w-0 overflow-hidden group">
         <div className="flex items-start justify-between">
           <span className="text-xs font-medium text-slate-400">Hodnota portfolia (NAV)</span>
           <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -46,7 +46,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
         <div className="mt-3">
           <MoneyDisplay
             amount={summary.totalNav}
-            className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight"
+            className="text-xl xl:text-2xl font-bold text-slate-100 tracking-tight"
           />
           <div className="flex items-center gap-2 mt-2">
             <DeltaBadge valuePercent={summary.totalUnrealizedProfitPercent} />
@@ -56,7 +56,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
       </div>
 
       {/* 2. Čistý zisk / All-time PnL */}
-      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
+      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative min-w-0 overflow-hidden group">
         <div className="flex items-start justify-between">
           <span className="text-xs font-medium text-slate-400">Celkový zisk (P&L)</span>
           <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -67,11 +67,11 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
           <MoneyDisplay
             amount={summary.totalUnrealizedProfit}
             showSign
-            className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+            className={`text-xl xl:text-2xl font-bold tracking-tight ${
               summary.totalUnrealizedProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
             }`}
           />
-          <div className="flex items-center gap-1.5 mt-2 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-2 text-[11px] text-slate-400">
             <span>Aktivum:</span>
             <MoneyDisplay amount={summary.pureAssetGain} showSign className="font-semibold text-slate-300" />
             <span className="mx-0.5">•</span>
@@ -82,7 +82,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
       </div>
 
       {/* 3. Vložený kapitál vs Zhodnocení */}
-      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
+      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative min-w-0 overflow-hidden group">
         <div className="flex items-start justify-between">
           <span className="text-xs font-medium text-slate-400">Vložený kapitál</span>
           <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
@@ -92,7 +92,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
         <div className="mt-3">
           <MoneyDisplay
             amount={summary.totalCostBasis}
-            className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight"
+            className="text-xl xl:text-2xl font-bold text-slate-100 tracking-tight"
           />
           <div className="mt-2.5">
             {/* Split bar: Cost basis vs Gain */}
@@ -129,9 +129,9 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
       </div>
 
       {/* 4. Volná hotovost & Efektivní diverzifikace */}
-      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden group">
-        <div className="flex items-start justify-between">
-          <div>
+      <div className="glass-panel p-5 rounded-2xl flex flex-col justify-between relative min-w-0 overflow-hidden group">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
             <span className="text-xs font-medium text-slate-400">Volná hotovost</span>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="text-[10px] text-amber-400 font-mono font-medium">
@@ -141,7 +141,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
           </div>
           <button
             onClick={onOpenCashManager}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all hover:scale-105 active:scale-95"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
             title="Spravovat a upravit zůstatky hotovosti na účtech (CZK, USD, EUR)"
           >
             <Coins className="w-3.5 h-3.5" />
@@ -151,7 +151,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
         <div className="mt-3">
           <MoneyDisplay
             amount={summary.totalCashValue}
-            className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight"
+            className="text-xl xl:text-2xl font-bold text-slate-100 tracking-tight"
           />
           <div className="flex flex-wrap items-center gap-1.5 mt-2 font-mono text-[10px]">
             {currencyTotals.CZK > 0 && (
