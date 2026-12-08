@@ -25,6 +25,7 @@ import {
   Trash2,
   LogOut,
   X,
+  Bot,
 } from 'lucide-react';
 import { ActiveTab, usePreferencesStore } from '@/lib/stores/usePreferencesStore';
 import { usePortfolioStore } from '@/lib/stores/usePortfolioStore';
@@ -58,6 +59,7 @@ const MAIN_TABS: NavItem[] = [
 ];
 
 const TOOL_TABS: NavItem[] = [
+  { id: 'insights', label: 'Analytik & MCP', icon: Bot },
   { id: 'breakdown', label: 'Vizuální rozpad', icon: PieChart },
   { id: 'clusters', label: 'Klastry & Pravidla', icon: Sparkles },
 ];

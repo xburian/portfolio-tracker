@@ -31,6 +31,7 @@ import { ImportModal } from '@/components/import/ImportModal';
 import { CashManagerModal } from '@/components/cash/CashManagerModal';
 import { SmartDCARebalancerModal } from '@/components/rebalance/SmartDCARebalancerModal';
 import { CzechTaxAssistantView } from '@/components/tax/CzechTaxAssistantView';
+import { AnalystInsightsPanel } from '@/components/insights/AnalystInsightsPanel';
 import { Upload, Sparkles, PieChart, ShieldCheck, RotateCcw, AlertTriangle } from 'lucide-react';
 
 let inFlightBootstrapEpoch: number | null = null;
@@ -131,6 +132,27 @@ export const App: React.FC = () => {
       setPullError(null);
     }
   }, [isAuthenticated, user, authSessionEpoch, executeBootstrap]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) return;
+    const handleSyncCheck = () => {
+      if (document.visibilityState === 'visible') {
+        ServerSyncService.checkAndPullIfRemoteNewer()
+          .then((pulled) => {
+            if (pulled) {
+              usePortfolioStore.getState().initFromDb(user);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener('focus', handleSyncCheck);
+    document.addEventListener('visibilitychange', handleSyncCheck);
+    return () => {
+      window.removeEventListener('focus', handleSyncCheck);
+      document.removeEventListener('visibilitychange', handleSyncCheck);
+    };
+  }, [isAuthenticated, user]);
 
   // 1. Initial Session Hydration Spinner
   if (!isAuthInitialized) {
@@ -347,6 +369,8 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'clusters' && <ClusterManagerDrawer />}
+
+              {activeTab === 'insights' && <AnalystInsightsPanel />}
 
               {activeTab === 'projection' && <ProjectionSimulator valuations={valuations} />}
             </div>
