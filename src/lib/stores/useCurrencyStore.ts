@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CurrencyCode } from '@/types/portfolio';
 import { CurrencyService } from '@/lib/services/currencyService';
+import { usePreferencesStore } from '@/lib/stores/usePreferencesStore';
 
 interface CurrencyState {
   displayCurrency: CurrencyCode;
@@ -48,14 +49,16 @@ export const useCurrencyStore = create<CurrencyState>()(
           GBP: { locale: 'en-GB', currency: 'GBP' },
         };
         const c = config[cur] || config.CZK;
+        const roundWholeNumbers = usePreferencesStore.getState().roundWholeNumbers;
         const absVal = Math.abs(converted);
-        const digits = absVal < 100 && cur !== 'CZK' ? 2 : 0;
+        const digits = roundWholeNumbers ? 0 : absVal < 100 && cur !== 'CZK' ? 2 : 0;
+        const valueToFormat = roundWholeNumbers ? Math.round(converted) : converted;
         return new Intl.NumberFormat(c.locale, {
           style: 'currency',
           currency: c.currency,
           minimumFractionDigits: digits,
           maximumFractionDigits: digits,
-        }).format(converted);
+        }).format(valueToFormat);
       },
     }),
     {

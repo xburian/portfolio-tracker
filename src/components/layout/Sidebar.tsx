@@ -14,6 +14,7 @@ import {
   Coins,
   Eye,
   EyeOff,
+  Hash,
   RefreshCw,
   PanelLeftClose,
   PanelLeftOpen,
@@ -93,6 +94,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const setActiveTab = usePreferencesStore((s) => s.setActiveTab);
   const privacyMode = usePreferencesStore((s) => s.privacyMode);
   const togglePrivacyMode = usePreferencesStore((s) => s.togglePrivacyMode);
+  const roundWholeNumbers = usePreferencesStore((s) => s.roundWholeNumbers);
+  const toggleRoundWholeNumbers = usePreferencesStore((s) => s.toggleRoundWholeNumbers);
   const sidebarCollapsed = usePreferencesStore((s) => s.sidebarCollapsed);
   const toggleSidebarCollapsed = usePreferencesStore((s) => s.toggleSidebarCollapsed);
 
@@ -102,6 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const refreshLivePrices = usePortfolioStore((s) => s.refreshLivePrices);
   const compactDatabase = usePortfolioStore((s) => s.compactDatabase);
   const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
+  const loadTestData = usePortfolioStore((s) => s.loadTestData);
   const clearAllData = usePortfolioStore((s) => s.clearAllData);
 
   const user = useAuthStore((s) => s.user);
@@ -404,6 +408,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             </SidebarTooltip>
 
+            <SidebarTooltip
+              enabled={isCompact}
+              label={`Zaokrouhlení na celá čísla: ${roundWholeNumbers ? 'Zapnuto' : 'Vypnuto'}`}
+            >
+              <button
+                type="button"
+                onClick={toggleRoundWholeNumbers}
+                aria-label="Zaokrouhlit částky na celá čísla"
+                aria-pressed={roundWholeNumbers}
+                className={`flex items-center rounded-xl text-xs font-medium border transition-all ${
+                  isCompact
+                    ? 'w-10 h-10 mx-auto justify-center'
+                    : 'w-full justify-between px-2.5 py-2'
+                } ${
+                  roundWholeNumbers
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border-transparent'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Hash className={`w-4 h-4 shrink-0 ${roundWholeNumbers ? 'text-emerald-400' : ''}`} />
+                  {!isCompact && <span>Celá čísla</span>}
+                </span>
+                {!isCompact && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
+                    {roundWholeNumbers ? 'ON' : 'OFF'}
+                  </span>
+                )}
+              </button>
+            </SidebarTooltip>
+
             {holdingsCount > 0 && (
               <SidebarTooltip
                 enabled={isCompact}
@@ -477,6 +512,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
                       <span>Načíst lokální demo výpisy</span>
+                    </DropdownMenu.Item>
+                  )}
+
+                  {(!isPersistentRedis || !sampleFilesAvailable) && (
+                    <DropdownMenu.Item
+                      onClick={async () => {
+                        if (
+                          holdingsCount === 0 ||
+                          confirm('Nahradit data aktivního profilu sadou testovacích dat?')
+                        ) {
+                          const res = await loadTestData();
+                          setServiceMsg(
+                            `Vytvořena testovací data (${res.holdingsCount} pozic, ${res.accountsCount} účty)`
+                          );
+                          setTimeout(() => setServiceMsg(null), 4000);
+                        }
+                      }}
+                      className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/30 cursor-pointer outline-none"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Vytvořit testovací data</span>
                     </DropdownMenu.Item>
                   )}
 
