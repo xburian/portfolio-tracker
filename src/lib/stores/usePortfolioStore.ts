@@ -12,6 +12,7 @@ import { DividendService } from '@/lib/services/dividendService';
 import { CurrencyDecompositionService } from '@/lib/services/currencyDecompositionService';
 import { HoldingDailyChange, CurrencyAttributionBreakdown } from '@/types/attribution';
 import { ServerSyncService } from '@/lib/services/serverSyncService';
+import { LocalDiskStorageService } from '@/lib/services/localDiskStorageService';
 import { apiFetch } from '@/lib/services/apiClient';
 import { ACTIVE_PROFILE_KEY, useAuthStore } from '@/lib/stores/useAuthStore';
 import { useBudgetStore } from '@/lib/stores/useBudgetStore';
@@ -643,6 +644,19 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         throw e;
       }
     }
+    const { accounts, holdings, lots, closedPositions, dividends, activeProfileId } = get();
+    const allCash = await db.cashLedger.toArray().catch(() => []);
+    const cashLedger = activeProfileId
+      ? allCash.filter((c) => !c.profileId || c.profileId === activeProfileId)
+      : allCash;
+    LocalDiskStorageService.autoSyncIfEnabled({
+      accounts,
+      holdings,
+      lots,
+      closedPositions,
+      dividends,
+      cashLedger,
+    }).catch(() => {});
     return results;
   },
 

@@ -19,6 +19,7 @@ import {
   PanelLeftOpen,
   Settings2,
   Database,
+  HardDrive,
   RotateCcw,
   Trash2,
   LogOut,
@@ -30,6 +31,7 @@ import { useAuthStore } from '@/lib/stores/useAuthStore';
 import { ProfileSwitcher } from './ProfileSwitcher';
 import { CurrencySelect } from '@/components/common/CurrencySelect';
 import { AccountModal } from '@/components/auth/AccountModal';
+import { LocalStorageExportModal } from '@/components/import/LocalStorageExportModal';
 
 interface SidebarProps {
   onOpenImport: () => void;
@@ -111,6 +113,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const logout = useAuthStore((s) => s.logout);
 
   const [accountOpen, setAccountOpen] = useState(false);
+  const [localExportOpen, setLocalExportOpen] = useState(false);
   const [serviceMsg, setServiceMsg] = useState<string | null>(null);
 
   // Privacy hotkey 'P' (authenticated shell only, ignores inputs/modifiers)
@@ -459,6 +462,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   className="z-50 w-56 rounded-2xl bg-slate-900 border border-slate-800 p-1.5 shadow-2xl backdrop-blur-xl"
                 >
                   <DropdownMenu.Item
+                    onClick={() => setLocalExportOpen(true)}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/30 cursor-pointer outline-none"
+                  >
+                    <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Lokální disk & Export (CSV/XLSX)</span>
+                  </DropdownMenu.Item>
+
+                  <DropdownMenu.Item
                     onClick={handleCompact}
                     className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800 cursor-pointer outline-none"
                   >
@@ -603,6 +614,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <AccountModal open={accountOpen} onOpenChange={setAccountOpen} />
+      <LocalStorageExportModal open={localExportOpen} onOpenChange={setLocalExportOpen} />
     </>
   );
 };
