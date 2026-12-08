@@ -119,12 +119,12 @@ export const SmartDCARebalancerModal: React.FC<SmartDCARebalancerModalProps> = (
       <div className="relative w-full max-w-4xl max-h-[92vh] bg-[#0F1420] border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
         {/* Top Header */}
         <div className="p-5 sm:p-6 border-b border-slate-800/80 flex items-center justify-between bg-slate-900/50">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-100 flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-bold text-slate-100 flex flex-wrap items-center gap-2">
                 <span>Smart DCA Rebalancer</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                   Bezdanový
@@ -206,7 +206,7 @@ export const SmartDCARebalancerModal: React.FC<SmartDCARebalancerModalProps> = (
               </div>
 
               {/* Presets */}
-              <div className="flex items-center gap-1.5 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="text-slate-500 text-[11px]">Šablony:</span>
                 {DcaRebalanceService.DEFAULT_PRESETS.map((p) => (
                   <button
@@ -231,8 +231,8 @@ export const SmartDCARebalancerModal: React.FC<SmartDCARebalancerModalProps> = (
             )}
 
             {/* Allocation rows table */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden">
-              <table className="w-full text-xs text-left border-collapse">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-x-auto">
+              <table className="w-full min-w-[640px] text-xs text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 font-semibold">
                     <th className="py-2.5 px-3">Aktivum / Klastr</th>
@@ -306,8 +306,8 @@ export const SmartDCARebalancerModal: React.FC<SmartDCARebalancerModalProps> = (
 
           {/* 3. Generated Broker Order Slips */}
           <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800/90 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
                 <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
                   <Coins className="w-4 h-4 text-emerald-400" />
                   <span>Doporučené nákupní lístky k zadání</span>
@@ -319,7 +319,7 @@ export const SmartDCARebalancerModal: React.FC<SmartDCARebalancerModalProps> = (
 
               <button
                 onClick={handleCopyOrders}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/30 transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/30 transition-all shrink-0 whitespace-nowrap"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>{copied ? '✓ Zkopírováno!' : 'Kopírovat příkazy'}</span>
@@ -381,7 +381,7 @@ export const SmartDCARebalancerModal: React.FC<SmartDCARebalancerModalProps> = (
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <span className="font-mono text-slate-300">
               Snížení odchylky: <strong>{rebalanceResult.maxDriftBeforePercent.toFixed(1)} %</strong> → <strong className="text-emerald-400">{rebalanceResult.maxDriftAfterPercent.toFixed(1)} %</strong>
             </span>

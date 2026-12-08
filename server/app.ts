@@ -428,6 +428,56 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
     const ip = getClientIp(req);
 
     // 4. Public Authentication Endpoints
+    if (pathname === '/api/auth/capabilities' && req.method === 'GET') {
+      const storageStatus = await storage.getStatus();
+      return jsonResponse(req, {
+        demoLoginAvailable: storageStatus.type === 'memory',
+      });
+    }
+
+    if (pathname === '/api/auth/demo' && req.method === 'POST') {
+      const storageStatus = await storage.getStatus();
+      if (storageStatus.type !== 'memory') {
+        return jsonResponse(
+          req,
+          { error: 'Demo přihlášení je dostupné pouze v lokálním režimu bez databáze.' },
+          403
+        );
+      }
+
+      const demoEmail = 'demo@local.dev';
+      const demoPass = 'DemoLocalPass123!';
+      const meta = { userAgent: req.headers.get('User-Agent') || undefined, ip };
+
+      let result;
+      try {
+        result = await authService.login({ email: demoEmail, password: demoPass }, meta);
+      } catch {
+        result = await authService.register(
+          { email: demoEmail, password: demoPass, name: 'Demo Host' },
+          meta
+        );
+      }
+
+      const cookies = AuthMiddleware.createCookieHeaders(
+        {
+          accessToken: result.tokens.accessToken,
+          refreshToken: result.tokens.refreshToken,
+        },
+        req
+      );
+      return jsonResponse(
+        req,
+        {
+          user: result.user,
+          accessToken: result.tokens.accessToken,
+          expiresIn: result.tokens.expiresIn,
+        },
+        200,
+        cookies
+      );
+    }
+
     if (pathname === '/api/auth/register' && req.method === 'POST') {
       await enforceRateLimit(storage, `register:${ip}`, 20, 3600);
       const body = (await readJsonWithLimit(req, MAX_AUTH_BODY_BYTES)) as Record<string, unknown>;
@@ -753,12 +803,12 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       }
       const uniqueSymbols = parsedSymbols.symbols;
 
-      const cacheKeys = uniqueSymbols.map((s) => `cache:quote:${s}`);
+      const cacheKeys: string[] = uniqueSymbols.map((s: string) => `cache:quote:${s}`);
       const cachedValues = await storage.mget(cacheKeys);
       const results: Record<string, unknown> = {};
       const missingSymbols: string[] = [];
 
-      uniqueSymbols.forEach((sym, idx) => {
+      uniqueSymbols.forEach((sym: string, idx: number) => {
         const raw = cachedValues[idx];
         if (raw) {
           try {

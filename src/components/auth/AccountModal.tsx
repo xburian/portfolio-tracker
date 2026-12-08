@@ -58,7 +58,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ open, onOpenChange }
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md p-6 rounded-3xl bg-[#111622] border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-[#111622] border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
           <div className="flex items-center justify-between pb-4 border-b border-slate-800">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
@@ -115,33 +115,33 @@ export const AccountModal: React.FC<AccountModalProps> = ({ open, onOpenChange }
 
             {/* Security & Storage details */}
             <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800/80 flex flex-col gap-2 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-slate-400 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-indigo-400" />
+                  <KeyRound className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                   <span>JWT Access Token:</span>
                 </span>
                 <span className="font-mono text-emerald-400 font-medium">15 min (HS256)</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-slate-400 flex items-center gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5 text-indigo-400" />
+                  <RefreshCw className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
                   <span>Refresh Token:</span>
                 </span>
                 <span className="font-mono text-emerald-400 font-medium">7 dní (HttpOnly rotace)</span>
               </div>
-              <div className="flex items-center justify-between pt-1.5 border-t border-slate-800/70">
-                <span className="text-slate-400 flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70 min-w-0">
+                <span className="text-slate-400 flex items-center gap-1.5 shrink-0">
                   <Database className={`w-3.5 h-3.5 ${isPersistentRedis ? 'text-emerald-400' : 'text-amber-400'}`} />
                   <span>Databázové úložiště:</span>
                 </span>
-                <span className={`font-mono font-semibold ${isPersistentRedis ? 'text-emerald-300' : 'text-amber-300'}`}>
+                <span className={`font-mono font-semibold truncate min-w-0 ${isPersistentRedis ? 'text-emerald-300' : 'text-amber-300'}`}>
                   {storageLabel}
                 </span>
               </div>
               {storageStatus?.namespace && (
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Prefix klíčů:</span>
-                  <span className="font-mono text-slate-300">{storageStatus.namespace}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                  <span className="text-slate-400 shrink-0">Prefix klíčů:</span>
+                  <span className="font-mono text-slate-300 truncate min-w-0">{storageStatus.namespace}</span>
                 </div>
               )}
               {storageStatus?.entityBreakdown && (

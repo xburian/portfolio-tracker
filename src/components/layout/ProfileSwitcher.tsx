@@ -92,18 +92,18 @@ export const ProfileSwitcher: React.FC<ProfileSwitcherProps> = ({ compact = fals
                 <div key={p.id} className="flex items-center justify-between group rounded-xl hover:bg-slate-800/70">
                   <DropdownMenu.Item
                     onClick={() => switchProfile(p.id)}
-                    className="flex-1 flex items-center justify-between px-2.5 py-2 text-xs cursor-pointer outline-none transition-colors"
+                    className="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 text-xs cursor-pointer outline-none transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div
                         className="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] text-white shrink-0"
                         style={{ backgroundColor: p.avatarColor }}
                       >
                         {p.name.slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="text-left">
-                        <span className="font-medium text-slate-200 block truncate max-w-[140px]">{p.name}</span>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                      <div className="text-left min-w-0 flex-1">
+                        <span className="font-medium text-slate-200 block truncate">{p.name}</span>
+                        <span className="text-[10px] text-slate-500 font-mono block truncate">
                           {p.isDefault ? 'Výchozí profil' : 'Oddělený profil'}
                         </span>
                       </div>
@@ -131,15 +131,15 @@ export const ProfileSwitcher: React.FC<ProfileSwitcherProps> = ({ compact = fals
 
               <DropdownMenu.Item
                 onClick={() => switchProfile('consolidated')}
-                className="flex items-center justify-between px-2.5 py-2 rounded-xl text-xs cursor-pointer hover:bg-slate-800 outline-none transition-colors border-t border-slate-800/80 mt-1 pt-2"
+                className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs cursor-pointer hover:bg-slate-800 outline-none transition-colors border-t border-slate-800/80 mt-1 pt-2 min-w-0"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div className="w-6 h-6 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm">
                     <Users className="w-3.5 h-3.5" />
                   </div>
-                  <div>
-                    <span className="font-semibold text-indigo-300 block">Všechny profily (Společně)</span>
-                    <span className="text-[10px] text-slate-500 font-mono">Konsolidovaný přehled</span>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-semibold text-indigo-300 block truncate">Všechny profily (Společně)</span>
+                    <span className="text-[10px] text-slate-500 font-mono block truncate">Konsolidovaný přehled</span>
                   </div>
                 </div>
                 {isConsolidated && <Check className="w-4 h-4 text-indigo-400 shrink-0" />}
@@ -162,7 +162,7 @@ export const ProfileSwitcher: React.FC<ProfileSwitcherProps> = ({ compact = fals
       <Dialog.Root open={modalOpen} onOpenChange={setModalOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in fade-in" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-sm p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+          <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-2rem)] max-w-sm max-h-[90vh] overflow-y-auto p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <Dialog.Title className="text-sm font-bold text-slate-100 flex items-center gap-2">
                 <User className="w-4 h-4 text-indigo-400" />

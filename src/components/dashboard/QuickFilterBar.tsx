@@ -22,9 +22,9 @@ export const QuickFilterBar: React.FC<QuickFilterBarProps> = ({ onOpenCashManage
   const hasActiveFilters = Boolean(selectedAccountFilter || selectedClusterFilter || searchQuery);
 
   return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md">
+    <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-3 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-md">
       {/* Search Input */}
-      <div className="relative flex-1 min-w-[200px]">
+      <div className="relative min-w-0 w-full lg:flex-1">
         <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
         <input
           type="text"
@@ -44,13 +44,13 @@ export const QuickFilterBar: React.FC<QuickFilterBarProps> = ({ onOpenCashManage
       </div>
 
       {/* Select Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+      <div className="flex flex-wrap items-center gap-2">
         {/* Account Filter */}
         {accounts.length > 1 && (
           <select
             value={selectedAccountFilter || ''}
             onChange={(e) => setAccountFilter(e.target.value || null)}
-            className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-indigo-500 font-medium transition-colors ${
+            className={`px-3 py-1.5 rounded-xl border text-xs max-w-[180px] truncate focus:outline-none focus:border-indigo-500 font-medium transition-colors ${
               selectedAccountFilter
                 ? 'bg-indigo-950/40 border-indigo-500/50 text-indigo-300 font-semibold'
                 : 'bg-slate-950/60 border-slate-800 text-slate-300'
@@ -70,7 +70,7 @@ export const QuickFilterBar: React.FC<QuickFilterBarProps> = ({ onOpenCashManage
           <select
             value={selectedClusterFilter || ''}
             onChange={(e) => setClusterFilter(e.target.value || null)}
-            className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-indigo-500 font-medium transition-colors ${
+            className={`px-3 py-1.5 rounded-xl border text-xs max-w-[180px] truncate focus:outline-none focus:border-indigo-500 font-medium transition-colors ${
               selectedClusterFilter
                 ? 'bg-indigo-950/40 border-indigo-500/50 text-indigo-300 font-semibold'
                 : 'bg-slate-950/60 border-slate-800 text-slate-300'

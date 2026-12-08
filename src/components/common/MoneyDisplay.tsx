@@ -18,6 +18,7 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
 }) => {
   const displayCurrency = useCurrencyStore((s) => s.displayCurrency);
   const privacyMode = usePreferencesStore((s) => s.privacyMode);
+  const roundWholeNumbers = usePreferencesStore((s) => s.roundWholeNumbers);
 
   const activeCurrency = currency || displayCurrency;
   const safeAmount = Number.isFinite(amount) ? amount : 0;
@@ -30,26 +31,28 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
   };
 
   const config = formatConfig[activeCurrency] || formatConfig.CZK;
+  const digits = roundWholeNumbers ? 0 : 2;
+  const valueToFormat = roundWholeNumbers ? Math.round(Math.abs(safeAmount)) : Math.abs(safeAmount);
   const formatted = new Intl.NumberFormat(config.locale, {
     style: 'currency',
     currency: config.currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Math.abs(safeAmount));
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(valueToFormat);
 
   const sign = showSign ? (safeAmount > 0 ? '+' : safeAmount < 0 ? '-' : '') : (safeAmount < 0 ? '-' : '');
 
   if (privacyMode) {
     const symbol = activeCurrency === 'CZK' ? 'Kč' : activeCurrency === 'EUR' ? '€' : '$';
     return (
-      <span className={`font-mono text-slate-400 select-none tracking-wider ${className}`}>
+      <span className={`font-mono tabular-nums whitespace-nowrap text-slate-400 select-none tracking-wider ${className}`}>
         {sign}•••••• {symbol}
       </span>
     );
   }
 
   return (
-    <span className={`font-mono whitespace-nowrap tracking-tight ${className}`}>
+    <span className={`font-mono tabular-nums whitespace-nowrap tracking-tight ${className}`}>
       {sign ? `${sign} ` : ''}{formatted}
     </span>
   );
