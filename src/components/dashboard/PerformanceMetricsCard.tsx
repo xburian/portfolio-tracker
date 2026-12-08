@@ -71,9 +71,9 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
   const isAlphaPositive = performance.alpha >= 0;
 
   return (
-    <div className="bg-[#0F1420] border border-slate-800/90 rounded-2xl p-6 shadow-xl flex flex-col gap-6">
+    <div className="bg-[#0F1420] border border-slate-800/90 rounded-2xl p-6 shadow-xl flex flex-col gap-6 overflow-hidden">
       {/* Top Header & Sub-Tab Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
         <div>
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -90,7 +90,7 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
 
         {/* Period Selector Tabs (Only active in TIMELINE tab) */}
         {activeTab === 'TIMELINE' && (
-          <div className="flex items-center p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium overflow-x-auto">
+          <div className="flex flex-wrap items-center p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium shrink-0">
             {periods.map((p) => (
               <button
                 key={p.id}
@@ -109,7 +109,7 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
       </div>
 
       {/* Segmented Sub-Tab Switcher */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800 text-xs overflow-x-auto">
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
         <button
           onClick={() => setActiveTab('TIMELINE')}
           className={`flex items-center gap-2 px-3 py-2 rounded-lg font-medium whitespace-nowrap transition-all ${
@@ -212,12 +212,12 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
       {activeTab === 'TIMELINE' && (
         <>
           {/* Main Stats 3-Column Deck */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* 1. Čistý vytvořený zisk za období */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span className="font-medium">Čistý zisk za období ({selectedPeriod})</span>
-            <span className="font-mono text-[10px] text-slate-500">
+        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+            <span className="font-medium truncate">Čistý zisk za období ({selectedPeriod})</span>
+            <span className="font-mono text-[10px] text-slate-500 shrink-0">
               {performance.durationDays} dní
             </span>
           </div>
@@ -226,14 +226,14 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
             <MoneyDisplay
               amount={performance.netProfit}
               showSign
-              className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+              className={`text-xl xl:text-2xl font-bold tracking-tight ${
                 performance.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
               }`}
             />
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               <DeltaBadge valuePercent={performance.moneyWeightedReturnPercent} />
               {performance.annualizedReturnPercent !== undefined && (
-                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 whitespace-nowrap">
                   {performance.annualizedReturnPercent >= 0 ? '+' : ''}
                   {performance.annualizedReturnPercent.toFixed(1)} % p.a.
                 </span>
@@ -241,22 +241,22 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
             </div>
           </div>
 
-          <div className="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-slate-800/60">
+          <div className="text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-slate-800/60">
             <span>Počátek: <MoneyDisplay amount={performance.startValue} className="font-semibold text-slate-400" /></span>
             <span>Konec: <MoneyDisplay amount={performance.endValue} className="font-semibold text-slate-300" /></span>
           </div>
         </div>
 
         {/* 2. Srovnání s S&P 500 (Alpha) */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span className="font-medium">Srovnání s indexem S&P 500</span>
-            <Award className="w-3.5 h-3.5 text-amber-400" />
+        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+            <span className="font-medium truncate">Srovnání s indexem S&P 500</span>
+            <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           </div>
 
           <div className="my-2.5">
             <div className="flex items-baseline gap-2">
-              <span className={`text-2xl sm:text-3xl font-bold tracking-tight ${isAlphaPositive ? 'text-emerald-400' : 'text-indigo-300'}`}>
+              <span className={`text-xl xl:text-2xl font-bold tracking-tight ${isAlphaPositive ? 'text-emerald-400' : 'text-indigo-300'}`}>
                 {performance.alpha >= 0 ? '+' : ''}{performance.alpha.toFixed(1)} %
               </span>
               <span className="text-xs text-slate-400 font-medium">Alpha</span>
@@ -276,16 +276,16 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
         </div>
 
         {/* 3. Pohyby kapitálu & Vklady */}
-        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span className="font-medium">Nové vklady v období</span>
-            <Wallet className="w-3.5 h-3.5 text-cyan-400" />
+        <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+            <span className="font-medium truncate">Nové vklady v období</span>
+            <Wallet className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
           </div>
 
           <div className="my-2.5">
             <MoneyDisplay
               amount={performance.newCapitalInvested}
-              className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight"
+              className="text-xl xl:text-2xl font-bold text-slate-100 tracking-tight"
             />
             <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-400">
               <span>Zisk tvoří</span>
@@ -333,10 +333,10 @@ export const PerformanceMetricsCard: React.FC<PerformanceMetricsCardProps> = ({ 
       </div>
 
       {/* Trajectory Sparkline & Top Contributors Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 pt-2">
         {/* Left: Trajectory Area Chart */}
-        <div className="lg:col-span-7 p-4 rounded-xl bg-slate-900/40 border border-slate-800/80 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3">
+        <div className="xl:col-span-7 p-4 rounded-xl bg-slate-900/40 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <span className="text-xs font-bold text-slate-200">
                 Křivka růstu portfolia ({performance.periodLabel})

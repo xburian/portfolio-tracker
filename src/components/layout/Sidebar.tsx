@@ -14,11 +14,13 @@ import {
   Coins,
   Eye,
   EyeOff,
+  Hash,
   RefreshCw,
   PanelLeftClose,
   PanelLeftOpen,
   Settings2,
   Database,
+  HardDrive,
   RotateCcw,
   Trash2,
   LogOut,
@@ -31,6 +33,7 @@ import { useAuthStore } from '@/lib/stores/useAuthStore';
 import { ProfileSwitcher } from './ProfileSwitcher';
 import { CurrencySelect } from '@/components/common/CurrencySelect';
 import { AccountModal } from '@/components/auth/AccountModal';
+import { LocalStorageExportModal } from '@/components/import/LocalStorageExportModal';
 
 interface SidebarProps {
   onOpenImport: () => void;
@@ -95,6 +98,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const setActiveTab = usePreferencesStore((s) => s.setActiveTab);
   const privacyMode = usePreferencesStore((s) => s.privacyMode);
   const togglePrivacyMode = usePreferencesStore((s) => s.togglePrivacyMode);
+  const roundWholeNumbers = usePreferencesStore((s) => s.roundWholeNumbers);
+  const toggleRoundWholeNumbers = usePreferencesStore((s) => s.toggleRoundWholeNumbers);
   const sidebarCollapsed = usePreferencesStore((s) => s.sidebarCollapsed);
   const toggleSidebarCollapsed = usePreferencesStore((s) => s.toggleSidebarCollapsed);
 
@@ -104,6 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const refreshLivePrices = usePortfolioStore((s) => s.refreshLivePrices);
   const compactDatabase = usePortfolioStore((s) => s.compactDatabase);
   const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
+  const loadTestData = usePortfolioStore((s) => s.loadTestData);
   const clearAllData = usePortfolioStore((s) => s.clearAllData);
 
   const user = useAuthStore((s) => s.user);
@@ -113,6 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const logout = useAuthStore((s) => s.logout);
 
   const [accountOpen, setAccountOpen] = useState(false);
+  const [localExportOpen, setLocalExportOpen] = useState(false);
   const [serviceMsg, setServiceMsg] = useState<string | null>(null);
 
   // Privacy hotkey 'P' (authenticated shell only, ignores inputs/modifiers)
@@ -179,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <Tooltip.Provider delayDuration={150} skipDelayDuration={100}>
       <aside
         aria-label="Hlavní navigace"
-        className={`flex flex-col h-full bg-[#0D1117]/95 backdrop-blur-xl border-r border-slate-800/80 transition-[width] duration-200 ease-in-out ${
+        className={`flex flex-col h-full overflow-hidden bg-[#0D1117]/95 backdrop-blur-xl border-r border-slate-800/80 transition-[width] duration-200 ease-in-out ${
           isMobileDrawer ? 'w-72 max-w-[85vw]' : isCompact ? 'w-[72px]' : 'w-64'
         }`}
       >
@@ -254,7 +261,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               <Upload className="w-4 h-4 shrink-0" />
-              {!isCompact && <span>Nahrát výpis</span>}
+              {!isCompact && <span className="truncate">Nahrát výpis</span>}
             </button>
           </SidebarTooltip>
         </div>
@@ -390,17 +397,48 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border-transparent'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-2.5 min-w-0">
                   {privacyMode ? (
                     <EyeOff className="w-4 h-4 text-amber-400 shrink-0" />
                   ) : (
                     <Eye className="w-4 h-4 shrink-0" />
                   )}
-                  {!isCompact && <span>{privacyMode ? 'Skryté částky' : 'Soukromý režim'}</span>}
+                  {!isCompact && <span className="truncate">{privacyMode ? 'Skryté částky' : 'Soukromý režim'}</span>}
+                </span>
+                {!isCompact && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 shrink-0">
+                    P
+                  </span>
+                )}
+              </button>
+            </SidebarTooltip>
+
+            <SidebarTooltip
+              enabled={isCompact}
+              label={`Zaokrouhlení na celá čísla: ${roundWholeNumbers ? 'Zapnuto' : 'Vypnuto'}`}
+            >
+              <button
+                type="button"
+                onClick={toggleRoundWholeNumbers}
+                aria-label="Zaokrouhlit částky na celá čísla"
+                aria-pressed={roundWholeNumbers}
+                className={`flex items-center rounded-xl text-xs font-medium border transition-all ${
+                  isCompact
+                    ? 'w-10 h-10 mx-auto justify-center'
+                    : 'w-full justify-between px-2.5 py-2'
+                } ${
+                  roundWholeNumbers
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border-transparent'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Hash className={`w-4 h-4 shrink-0 ${roundWholeNumbers ? 'text-emerald-400' : ''}`} />
+                  {!isCompact && <span>Celá čísla</span>}
                 </span>
                 {!isCompact && (
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400">
-                    P
+                    {roundWholeNumbers ? 'ON' : 'OFF'}
                   </span>
                 )}
               </button>
@@ -420,16 +458,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     isCompact ? 'w-10 h-10 mx-auto justify-center' : 'w-full justify-between px-2.5 py-2'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
+                  <span className="flex items-center gap-2.5 min-w-0">
                     <RefreshCw
                       className={`w-4 h-4 text-indigo-400 shrink-0 ${
                         isRefreshingPrices ? 'animate-spin' : ''
                       }`}
                     />
-                    {!isCompact && <span>Živé ceny</span>}
+                    {!isCompact && <span className="truncate">Živé ceny</span>}
                   </span>
                   {!isCompact && lastPriceRefreshAt && (
-                    <span className="text-[10px] font-mono text-slate-500">
+                    <span className="text-[10px] font-mono text-slate-500 shrink-0">
                       {lastPriceRefreshAt}
                     </span>
                   )}
@@ -449,7 +487,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     <Settings2 className="w-4 h-4 shrink-0" />
-                    {!isCompact && <span>Správa dat</span>}
+                    {!isCompact && <span className="truncate">Správa dat</span>}
                   </button>
                 </DropdownMenu.Trigger>
               </SidebarTooltip>
@@ -460,6 +498,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   sideOffset={10}
                   className="z-50 w-56 rounded-2xl bg-slate-900 border border-slate-800 p-1.5 shadow-2xl backdrop-blur-xl"
                 >
+                  <DropdownMenu.Item
+                    onClick={() => setLocalExportOpen(true)}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/30 cursor-pointer outline-none"
+                  >
+                    <HardDrive className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Lokální disk & Export (CSV/XLSX)</span>
+                  </DropdownMenu.Item>
+
                   <DropdownMenu.Item
                     onClick={handleCompact}
                     className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-slate-300 hover:bg-slate-800 cursor-pointer outline-none"
@@ -479,6 +525,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
                       <span>Načíst lokální demo výpisy</span>
+                    </DropdownMenu.Item>
+                  )}
+
+                  {(!isPersistentRedis || !sampleFilesAvailable) && (
+                    <DropdownMenu.Item
+                      onClick={async () => {
+                        if (
+                          holdingsCount === 0 ||
+                          confirm('Nahradit data aktivního profilu sadou testovacích dat?')
+                        ) {
+                          const res = await loadTestData();
+                          setServiceMsg(
+                            `Vytvořena testovací data (${res.holdingsCount} pozic, ${res.accountsCount} účty)`
+                          );
+                          setTimeout(() => setServiceMsg(null), 4000);
+                        }
+                      }}
+                      className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/30 cursor-pointer outline-none"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Vytvořit testovací data</span>
                     </DropdownMenu.Item>
                   )}
 
@@ -503,7 +570,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </DropdownMenu.Root>
 
             {serviceMsg && !isCompact && (
-              <div className="px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-[10px] text-indigo-300">
+              <div className="px-2.5 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-[10px] text-indigo-300 break-words">
                 {serviceMsg}
               </div>
             )}
@@ -605,6 +672,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <AccountModal open={accountOpen} onOpenChange={setAccountOpen} />
+      <LocalStorageExportModal open={localExportOpen} onOpenChange={setLocalExportOpen} />
     </>
   );
 };

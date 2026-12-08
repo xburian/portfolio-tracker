@@ -54,9 +54,9 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
   return (
     <div className="flex flex-col gap-6">
       {/* 5 KPI Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         {/* 1. Aktuální vzdálenost od ATH */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Vzdálenost od ATH</span>
             <Waves className="w-3.5 h-3.5 text-cyan-400" />
@@ -86,7 +86,7 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
         </div>
 
         {/* 2. Maximální propad (Max Drawdown) */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Max Drawdown</span>
             <TrendingDown className="w-3.5 h-3.5 text-rose-400" />
@@ -105,7 +105,7 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
         </div>
 
         {/* 3. Poslední ATH Vrchol */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Rekordní hodnota (ATH)</span>
             <Award className="w-3.5 h-3.5 text-amber-400" />
@@ -124,7 +124,7 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
         </div>
 
         {/* 4. Doba v propadu / Zotavení */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Nejdelší propad</span>
             <Calendar className="w-3.5 h-3.5 text-indigo-400" />
@@ -140,7 +140,7 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
         </div>
 
         {/* 5. Odolnost portfolia */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between col-span-2 sm:col-span-1">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Stabilita pro FIRE</span>
             <ShieldAlert className="w-3.5 h-3.5 text-emerald-400" />
@@ -155,8 +155,8 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
       </div>
 
       {/* Visual Underwater Drawdown Area Chart */}
-      <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+      <div className="p-5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col gap-3 min-w-0 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 className="text-sm font-bold text-slate-200">
               Underwater Křivka — Vzdálenost od historického maxima
@@ -173,7 +173,7 @@ export const DrawdownTrackerView: React.FC<DrawdownTrackerViewProps> = ({ valuat
           </div>
         </div>
 
-        <div ref={containerRef} className="w-full h-56 pt-2">
+        <div ref={containerRef} className="w-full h-56 pt-2 min-w-0 overflow-hidden">
           {chartWidth > 0 && (
             <AreaChart
               width={chartWidth}

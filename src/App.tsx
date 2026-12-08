@@ -18,6 +18,7 @@ import { MetricDeck } from '@/components/dashboard/MetricDeck';
 import { PerformanceMetricsCard } from '@/components/dashboard/PerformanceMetricsCard';
 import { DonutAllocation } from '@/components/dashboard/DonutAllocation';
 import { DailyChangeDeck } from '@/components/dashboard/DailyChangeDeck';
+import { Portfolio24hChart } from '@/components/dashboard/Portfolio24hChart';
 import { FIREStatusBar } from '@/components/dashboard/FIREStatusBar';
 import { QuickFilterBar } from '@/components/dashboard/QuickFilterBar';
 import { HoldingsTable } from '@/components/holdings/HoldingsTable';
@@ -90,6 +91,7 @@ export const App: React.FC = () => {
   const lastSyncError = useAuthStore((s) => s.lastSyncError);
   const syncBlocked = useAuthStore((s) => s.syncBlocked);
   const sampleFilesAvailable = useAuthStore((s) => s.sampleFilesAvailable);
+  const storageStatus = useAuthStore((s) => s.storageStatus);
   const initAuth = useAuthStore((s) => s.initAuth);
 
   const isLoading = usePortfolioStore((s) => s.isLoading);
@@ -97,6 +99,7 @@ export const App: React.FC = () => {
   const getValuations = usePortfolioStore((s) => s.getValuations);
   const getSummary = usePortfolioStore((s) => s.getSummary);
   const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
+  const loadTestData = usePortfolioStore((s) => s.loadTestData);
 
   const displayCurrency = useCurrencyStore((s) => s.displayCurrency);
   useCurrencyStore((s) => s.rates);
@@ -191,7 +194,7 @@ export const App: React.FC = () => {
           onOpenImport={() => setImportOpen(true)}
         />
 
-        <main className="flex-1 max-w-[1720px] 2xl:max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6">
+        <main className="flex-1 min-w-0 max-w-[1720px] 2xl:max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-6 xl:px-8 2xl:px-10 py-6">
           {/* Blocking Pull Error Banner (prevents empty overwrite of Redis data) */}
           {(pullError || syncBlocked) && (
             <div
@@ -302,23 +305,46 @@ export const App: React.FC = () => {
                     <span>{isDemoLoading ? 'Načítám...' : 'Načíst ukázkové výpisy'}</span>
                   </button>
                 )}
+
+                {(!sampleFilesAvailable ||
+                  (storageStatus?.type !== 'upstash' && storageStatus?.type !== 'redis')) && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsDemoLoading(true);
+                      try {
+                        await loadTestData();
+                      } catch (e) {
+                        console.error(e);
+                      } finally {
+                        setIsDemoLoading(false);
+                      }
+                    }}
+                    disabled={isDemoLoading}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold text-sm transition-all hover:scale-105 active:scale-95"
+                  >
+                    <Sparkles className={`w-4 h-4 text-emerald-400 ${isDemoLoading ? 'animate-spin' : ''}`} />
+                    <span>{isDemoLoading ? 'Generuji...' : 'Vytvořit testovací data'}</span>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
             /* Active Tabs */
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 min-w-0">
               {activeTab === 'dashboard' && (
                 <>
                   <MetricDeck summary={summary} onOpenCashManager={() => setCashModalOpen(true)} />
                   <FIREStatusBar onOpenRebalancer={() => setRebalancerOpen(true)} />
                   <DailyChangeDeck />
+                  <Portfolio24hChart valuations={valuations} />
                   <PerformanceMetricsCard valuations={valuations} />
-                  <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-4 min-w-0">
+                  <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+                    <div className="xl:col-span-3 flex flex-col gap-4 min-w-0">
                       <QuickFilterBar onOpenCashManager={() => setCashModalOpen(true)} />
                       <HoldingsTable valuations={valuations} />
                     </div>
-                    <div className="lg:col-span-1 xl:col-span-1 min-w-0">
+                    <div className="xl:col-span-1 min-w-0">
                       <DonutAllocation valuations={valuations} />
                     </div>
                   </div>
@@ -326,7 +352,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'holdings' && (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-4 min-w-0">
                   <QuickFilterBar onOpenCashManager={() => setCashModalOpen(true)} />
                   <HoldingsTable valuations={valuations} />
                 </div>

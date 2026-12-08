@@ -12,6 +12,8 @@ import { DividendService } from '@/lib/services/dividendService';
 import { CurrencyDecompositionService } from '@/lib/services/currencyDecompositionService';
 import { HoldingDailyChange, CurrencyAttributionBreakdown } from '@/types/attribution';
 import { ServerSyncService } from '@/lib/services/serverSyncService';
+import { LocalDiskStorageService } from '@/lib/services/localDiskStorageService';
+import { TestDataService } from '@/lib/services/testDataService';
 import { apiFetch } from '@/lib/services/apiClient';
 import { ACTIVE_PROFILE_KEY, useAuthStore } from '@/lib/stores/useAuthStore';
 import { useBudgetStore } from '@/lib/stores/useBudgetStore';
@@ -56,6 +58,7 @@ interface PortfolioState {
   importRawText: (text: string, fileName?: string) => Promise<{ accountName: string; holdingsCount: number }>;
   loadSampleFiles: () => Promise<Array<{ accountName: string; holdingsCount: number }>>;
   resetAndReloadSampleFiles: () => Promise<Array<{ accountName: string; holdingsCount: number }>>;
+  loadTestData: () => Promise<{ holdingsCount: number; accountsCount: number }>;
   compactDatabase: () => Promise<CompactionReport>;
   refreshLivePrices: () => Promise<void>;
   moveHoldingToCluster: (holdingId: string, clusterId: string) => Promise<void>;
@@ -581,6 +584,40 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     return results;
   },
 
+  loadTestData: async () => {
+    const targetProfileId = get().activeProfileId || getDefaultProfileId(get().profiles);
+    const data = TestDataService.generateTestPortfolio(targetProfileId);
+
+    await Promise.all([
+      db.accounts.where('profileId').equals(targetProfileId).delete(),
+      db.holdings.where('profileId').equals(targetProfileId).delete(),
+      db.lots.where('profileId').equals(targetProfileId).delete(),
+      db.cashLedger.where('profileId').equals(targetProfileId).delete(),
+      db.clusters.where('profileId').equals(targetProfileId).delete(),
+      db.dividends.where('profileId').equals(targetProfileId).delete(),
+      db.closedPositions.where('profileId').equals(targetProfileId).delete(),
+    ]);
+
+    await Promise.all([
+      db.accounts.bulkPut(data.accounts),
+      db.clusters.bulkPut(data.clusters),
+      db.holdings.bulkPut(data.holdings),
+      db.lots.bulkPut(data.lots),
+      db.closedPositions.bulkPut(data.closedPositions),
+      db.dividends.bulkPut(data.dividends),
+      db.cashLedger.bulkPut(data.cashLedger),
+    ]);
+
+    await get().initFromDb();
+    get().refreshLivePrices().catch(() => {});
+    ServerSyncService.pushToBackend().catch(() => {});
+
+    return {
+      holdingsCount: data.holdings.length,
+      accountsCount: data.accounts.length,
+    };
+  },
+
   resetAndReloadSampleFiles: async () => {
     const targetProfileId = getDefaultProfileId(get().profiles);
 
@@ -643,6 +680,19 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         throw e;
       }
     }
+    const { accounts, holdings, lots, closedPositions, dividends, activeProfileId } = get();
+    const allCash = await db.cashLedger.toArray().catch(() => []);
+    const cashLedger = activeProfileId
+      ? allCash.filter((c) => !c.profileId || c.profileId === activeProfileId)
+      : allCash;
+    LocalDiskStorageService.autoSyncIfEnabled({
+      accounts,
+      holdings,
+      lots,
+      closedPositions,
+      dividends,
+      cashLedger,
+    }).catch(() => {});
     return results;
   },
 

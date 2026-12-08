@@ -53,19 +53,19 @@ export const ClusterManagerDrawer: React.FC = () => {
       </div>
 
       {/* Clusters Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {clusterGroups.map(({ cluster, holdings: cHoldings, totalVal }) => (
           <div
             key={cluster.id}
-            className="glass-panel p-5 rounded-2xl flex flex-col justify-between border border-slate-800/80"
+            className="glass-panel p-5 rounded-2xl flex flex-col justify-between border border-slate-800/80 min-w-0 overflow-hidden"
           >
-            <div>
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: cluster.color }} />
-                  <h4 className="font-bold text-sm text-slate-100">{cluster.name}</h4>
+            <div className="min-w-0">
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: cluster.color }} />
+                  <h4 className="font-bold text-sm text-slate-100 truncate">{cluster.name}</h4>
                 </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 shrink-0 whitespace-nowrap">
                   {cHoldings.length} {cHoldings.length === 1 ? 'pozice' : 'pozic'}
                 </span>
               </div>
@@ -82,13 +82,13 @@ export const ClusterManagerDrawer: React.FC = () => {
                   cHoldings.map((h) => (
                     <div
                       key={h.holding.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-xs font-mono"
+                      className="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-xs font-mono min-w-0"
                     >
-                      <div className="flex items-center gap-1.5 min-w-0 mr-2">
-                        <span className="font-bold text-slate-200">{h.holding.rawTicker}</span>
-                        <span className="text-[10px] text-slate-500 truncate max-w-[100px]">{h.holding.name}</span>
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        <span className="font-bold text-slate-200 shrink-0">{h.holding.rawTicker}</span>
+                        <span className="text-[10px] text-slate-500 truncate">{h.holding.name}</span>
                       </div>
-                      <MoneyDisplay amount={h.marketValueTarget} className="text-[11px] font-semibold text-slate-300" />
+                      <MoneyDisplay amount={h.marketValueTarget} className="text-[11px] font-semibold text-slate-300 shrink-0" />
                     </div>
                   ))
                 )}
@@ -96,8 +96,8 @@ export const ClusterManagerDrawer: React.FC = () => {
             </div>
 
             {/* Quick re-assign dropdown */}
-            <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between text-xs">
-              <span className="text-[11px] text-slate-500">Přiřadit aktivum:</span>
+            <div className="mt-4 pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2 text-xs min-w-0">
+              <span className="text-[11px] text-slate-500 shrink-0">Přiřadit aktivum:</span>
               <select
                 onChange={(e) => {
                   if (e.target.value) {
@@ -105,7 +105,7 @@ export const ClusterManagerDrawer: React.FC = () => {
                   }
                 }}
                 defaultValue=""
-                className="px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none"
+                className="min-w-0 flex-1 max-w-[180px] truncate px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none"
               >
                 <option value="" disabled>Vybrat aktivum...</option>
                 {valuations.map((v) => (
