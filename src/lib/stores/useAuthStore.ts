@@ -37,6 +37,7 @@ interface AuthState {
   isSubmitting: boolean;
   storageStatus: StorageStatus | null;
   sampleFilesAvailable: boolean;
+  demoLoginAvailable: boolean;
   authSessionEpoch: number;
   syncStatus: SyncStatus;
   lastSyncError: string | null;
@@ -44,8 +45,10 @@ interface AuthState {
   error: string | null;
 
   initAuth: () => Promise<void>;
+  checkAuthCapabilities: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (email: string, password: string, name?: string) => Promise<boolean>;
+  loginAsDemo: () => Promise<boolean>;
   logout: () => Promise<void>;
   forceLogoutLocal: () => Promise<void>;
   refreshTokens: () => Promise<boolean>;
@@ -106,6 +109,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isSubmitting: false,
   storageStatus: null,
   sampleFilesAvailable: false,
+  demoLoginAvailable: false,
   authSessionEpoch: 0,
   syncStatus: 'idle',
   lastSyncError: null,
@@ -115,6 +119,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   clearError: () => set({ error: null }),
   setSyncState: (syncStatus, lastSyncError = null) => set({ syncStatus, lastSyncError }),
   setSyncBlocked: (syncBlocked) => set({ syncBlocked }),
+
+  checkAuthCapabilities: async () => {
+    try {
+      const res = await apiFetch('/api/auth/capabilities');
+      if (res.ok) {
+        const data = await res.json();
+        set({ demoLoginAvailable: Boolean(data.demoLoginAvailable) });
+      }
+    } catch {
+      // ignore capabilities check failure
+    }
+  },
 
   fetchStorageStatus: async () => {
     if (!get().isAuthenticated) return;
@@ -237,6 +253,45 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const data = await res.json();
       if (!res.ok) {
         set({ error: data.error || 'Registrace se nezdařila', isSubmitting: false });
+        return false;
+      }
+
+      setDbAuthWriteAllowed(true);
+      set((s) => ({
+        user: data.user,
+        accessToken: data.accessToken,
+        isAuthenticated: true,
+        isAuthInitialized: true,
+        isSubmitting: false,
+        syncBlocked: false,
+        syncStatus: 'idle',
+        lastSyncError: null,
+        error: null,
+        authSessionEpoch: s.authSessionEpoch + 1,
+      }));
+
+      await get().fetchStorageStatus();
+      return true;
+    } catch (err: any) {
+      set({
+        error: err?.message || 'Chyba připojení k serveru',
+        isSubmitting: false,
+      });
+      return false;
+    }
+  },
+
+  loginAsDemo: async () => {
+    set({ isSubmitting: true, error: null });
+    try {
+      const res = await apiFetch('/api/auth/demo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        set({ error: data.error || 'Demo přihlášení se nezdařilo', isSubmitting: false });
         return false;
       }
 

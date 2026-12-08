@@ -115,7 +115,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange }) 
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-xl p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-1.5rem)] max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-slate-800">
             <div className="flex items-center gap-2.5">
@@ -142,7 +142,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange }) 
           {/* Quick Demo Pre-load Pills (only when sample files are enabled locally) */}
           {sampleFilesAvailable && (
             <>
-              <div className="mt-4 p-3 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 flex items-center justify-between">
+              <div className="mt-4 p-3 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <Sparkles className="w-4 h-4 text-indigo-400 shrink-0" />
                   <div className="text-xs">
@@ -159,7 +159,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange }) 
                 </button>
               </div>
 
-              <div className="mt-2.5 p-3 rounded-2xl bg-rose-950/20 border border-rose-500/20 flex items-center justify-between">
+              <div className="mt-2.5 p-3 rounded-2xl bg-rose-950/20 border border-rose-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <RotateCcw className="w-4 h-4 text-rose-400 shrink-0" />
                   <div className="text-xs">
@@ -180,7 +180,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange }) 
           )}
 
           {/* Mode Switcher */}
-          <div className="flex items-center gap-2 mt-4 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-4 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs">
             <button
               onClick={() => setActiveMode('files')}
               className={`flex-1 py-1.5 px-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-1.5 ${

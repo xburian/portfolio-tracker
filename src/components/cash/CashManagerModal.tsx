@@ -122,15 +122,15 @@ export const CashManagerModal: React.FC<CashManagerModalProps> = ({ open, onOpen
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm animate-in fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col rounded-3xl bg-[#0F1420] border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[calc(100%-1.5rem)] max-w-2xl max-h-[90vh] overflow-hidden flex flex-col rounded-3xl bg-[#0F1420] border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-800 shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <div className="flex items-center justify-between gap-3 p-5 sm:p-6 border-b border-slate-800 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
                 <Coins className="w-5 h-5" />
               </div>
-              <div>
-                <Dialog.Title className="text-base font-bold text-slate-100 flex items-center gap-2">
+              <div className="min-w-0">
+                <Dialog.Title className="text-base font-bold text-slate-100 flex flex-wrap items-center gap-2">
                   <span>Správa volné hotovosti</span>
                   <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                     Kč, USD, EUR, GBP
@@ -274,20 +274,20 @@ export const CashManagerModal: React.FC<CashManagerModalProps> = ({ open, onOpen
                   key={acc.id}
                   className="p-4 rounded-2xl bg-slate-900/50 border border-slate-800 hover:border-slate-700/80 transition-all space-y-3"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700/70 flex items-center justify-center font-mono font-bold text-xs text-indigo-400">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700/70 flex items-center justify-center font-mono font-bold text-xs text-indigo-400 shrink-0">
                         {acc.brokerId}
                       </div>
-                      <div>
-                        <span className="font-semibold text-xs text-slate-100">{acc.name}</span>
-                        <span className="text-[10px] text-slate-500 font-mono block">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-semibold text-xs text-slate-100 truncate block">{acc.name}</span>
+                        <span className="text-[10px] text-slate-500 font-mono block truncate">
                           Účet: {acc.accountNumber}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
                         <span className="text-[10px] text-slate-500 block font-mono">Hodnota hotovosti:</span>
                         <MoneyDisplay
@@ -313,10 +313,10 @@ export const CashManagerModal: React.FC<CashManagerModalProps> = ({ open, onOpen
                       const amount = accBalances[curr] || 0;
                       return (
                         <div key={curr} className="flex flex-col gap-1">
-                          <label className="text-[10px] text-slate-400 font-sans flex items-center justify-between">
-                            <span>{curr}</span>
+                          <label className="text-[10px] text-slate-400 font-sans flex items-center justify-between gap-1 min-w-0">
+                            <span className="shrink-0">{curr}</span>
                             {amount > 0 && curr !== displayCurrency && (
-                              <span className="text-[9px] text-slate-500">
+                              <span className="text-[9px] text-slate-500 truncate">
                                 ≈ {Math.round(amount * CurrencyService.getRate(curr, displayCurrency)).toLocaleString()} {displayCurrency}
                               </span>
                             )}
@@ -344,7 +344,7 @@ export const CashManagerModal: React.FC<CashManagerModalProps> = ({ open, onOpen
           </div>
 
           {/* Footer Actions */}
-          <div className="p-4 sm:p-6 bg-[#0B0E14] border-t border-slate-800 flex items-center justify-between shrink-0">
+          <div className="p-4 sm:p-6 bg-[#0B0E14] border-t border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Změny se ihned uloží a přepočtou celou aplikaci</span>

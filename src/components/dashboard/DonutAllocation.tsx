@@ -185,9 +185,9 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
 
   if (variant === 'full') {
     return (
-      <div className={`bg-[#0F1420] border border-slate-800/90 rounded-2xl p-6 shadow-xl flex flex-col gap-6 ${className}`}>
+      <div className={`bg-[#0F1420] border border-slate-800/90 rounded-2xl p-6 shadow-xl flex flex-col gap-6 overflow-hidden ${className}`}>
         {/* Full Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
           <div>
             <h3 className="text-base font-bold text-slate-100 tracking-tight flex items-center gap-2">
               <PieIcon className="w-5 h-5 text-indigo-400" />
@@ -211,7 +211,7 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
             )}
 
             {/* Switcher Toggle Buttons */}
-            <div className="flex items-center p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium overflow-x-auto">
+            <div className="flex flex-wrap items-center p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-medium">
               {switcherOptions.map((opt) => (
                 <button
                   key={opt.id}
@@ -286,7 +286,7 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
                   </span>
                   <MoneyDisplay
                     amount={hoveredSlice ? hoveredSlice.value : totalValue}
-                    className="text-2xl font-bold text-slate-100 tracking-tight my-0.5"
+                    className="text-lg sm:text-xl font-bold text-slate-100 tracking-tight my-0.5 max-w-[155px] truncate"
                   />
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-sm font-mono font-bold text-indigo-400">
@@ -314,14 +314,14 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[350px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 max-h-[350px] overflow-y-auto pr-1">
               {chartData.map((item) => {
                 const active = isItemActive(item);
                 return (
                   <div
                     key={item.id}
                     onClick={() => handleItemClick(item)}
-                    className={`flex flex-col p-2.5 rounded-xl border transition-all cursor-pointer ${
+                    className={`flex flex-col p-2.5 rounded-xl border min-w-0 overflow-hidden transition-all cursor-pointer ${
                       active
                         ? 'bg-indigo-600/20 border-indigo-500/60 shadow-lg shadow-indigo-500/10'
                         : 'bg-slate-900/60 hover:bg-slate-800/70 border-slate-800/80'
@@ -378,18 +378,18 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
 
   // Compact Variant (used in Dashboard sidebar)
   return (
-    <div className={`glass-panel p-6 rounded-2xl flex flex-col h-full ${className}`}>
+    <div className={`glass-panel p-5 sm:p-6 rounded-2xl flex flex-col h-full min-w-0 overflow-hidden ${className}`}>
       {/* Header & Switcher */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+      <div className="flex flex-col gap-3 mb-4">
         <div>
           <h3 className="text-sm font-semibold text-slate-100 flex items-center gap-1.5">
-            <PieIcon className="w-4 h-4 text-indigo-400" />
+            <PieIcon className="w-4 h-4 text-indigo-400 shrink-0" />
             <span>Rozpad alokace</span>
           </h3>
           <p className="text-xs text-slate-400">Poměr složek absolutně i v procentech</p>
         </div>
 
-        <div className="flex items-center p-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-medium overflow-x-auto">
+        <div className="flex flex-wrap items-center p-1 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-medium">
           {switcherOptions.map((opt) => (
             <button
               key={opt.id}
@@ -455,7 +455,7 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
               </span>
               <MoneyDisplay
                 amount={hoveredSlice ? hoveredSlice.value : totalValue}
-                className="text-lg font-bold text-slate-100 tracking-tight"
+                className="text-sm sm:text-base font-bold text-slate-100 tracking-tight max-w-[130px] truncate"
               />
               <span className="text-xs font-mono font-semibold text-indigo-400">
                 {hoveredSlice ? `${(hoveredSlice.weight * 100).toFixed(1)}%` : '100%'}
@@ -473,7 +473,7 @@ export const DonutAllocation: React.FC<DonutAllocationProps> = ({
             <div
               key={item.id}
               onClick={() => handleItemClick(item)}
-              className={`flex items-center justify-between p-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
+              className={`flex items-center justify-between min-w-0 p-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
                 active ? 'bg-indigo-600/20 border border-indigo-500/40' : 'hover:bg-slate-900'
               }`}
             >

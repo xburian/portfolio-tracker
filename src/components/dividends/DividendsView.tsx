@@ -61,8 +61,8 @@ export const DividendsView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 0. Období & Rychlé filtry (Vše, YTD, 1Y, Roky) */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-sm">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-200 min-w-0">
           <CalendarRange className="w-4 h-4 text-indigo-400" />
           <span>Filtrovat dividendy za období:</span>
           <span className="text-indigo-400 font-mono text-[11px] font-normal ml-1">
@@ -135,7 +135,7 @@ export const DividendsView: React.FC = () => {
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
             {annualAggregates.map((yr) => {
               const isActive = selectedPeriod === yr.year;
               return (
@@ -143,7 +143,7 @@ export const DividendsView: React.FC = () => {
                   key={yr.year}
                   type="button"
                   onClick={() => setSelectedPeriod(isActive ? 'ALL' : yr.year)}
-                  className={`text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between ${
+                  className={`text-left p-3.5 rounded-xl border transition-all flex flex-col justify-between min-w-0 overflow-hidden ${
                     isActive
                       ? 'bg-indigo-950/60 border-indigo-500 ring-1 ring-indigo-500/50 shadow-lg shadow-indigo-500/10'
                       : 'bg-slate-900/60 border-slate-800/80 hover:bg-slate-850 hover:border-slate-700'
@@ -169,11 +169,11 @@ export const DividendsView: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="text-base sm:text-lg font-bold text-emerald-400 mt-0.5">
+                  <div className="text-base sm:text-lg font-bold text-emerald-400 mt-0.5 truncate tabular-nums">
                     {formatCurrency(yr.totalNetCZK, displayCurrency)}
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono mt-1 pt-1 border-t border-slate-800/60">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 font-mono mt-1 pt-1 border-t border-slate-800/60">
                     <span>Ø {formatCurrency(yr.monthlyAverageCZK, displayCurrency)}/m</span>
                     <span>{yr.transactionsCount} výplat</span>
                   </div>
@@ -185,10 +185,10 @@ export const DividendsView: React.FC = () => {
       )}
 
       {/* 2. Horní souhrnná KPI lišta pro vybrané období */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider min-w-0">
               {selectedPeriod === 'ALL'
                 ? 'Celkem vyplaceno (Čisté)'
                 : selectedPeriod === 'YTD'
@@ -197,11 +197,11 @@ export const DividendsView: React.FC = () => {
                 ? 'Vyplaceno za 12M (Čisté)'
                 : `Vyplaceno v ${selectedPeriod} (Čisté)`}
             </span>
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
               <BadgePercent className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white">
+          <div className="text-xl xl:text-2xl font-bold text-white tabular-nums">
             {formatCurrency(periodSummary.totalNetCZK, displayCurrency)}
           </div>
           <p className="text-xs text-slate-400 mt-1">
@@ -209,14 +209,14 @@ export const DividendsView: React.FC = () => {
           </p>
         </div>
 
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Měsíční průměr (období)</span>
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white">
+          <div className="text-xl xl:text-2xl font-bold text-white tabular-nums">
             {formatCurrency(periodSummary.avgMonthlyNetCZK, displayCurrency)} <span className="text-xs font-normal text-slate-400">/ měs</span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
@@ -224,14 +224,14 @@ export const DividendsView: React.FC = () => {
           </p>
         </div>
 
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Sražená daň (WHT)</span>
-            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-rose-400">
+          <div className="text-xl xl:text-2xl font-bold text-rose-400 tabular-nums">
             -{formatCurrency(periodSummary.totalTaxCZK, displayCurrency)}
           </div>
           <p className="text-xs text-slate-400 mt-1">
@@ -239,14 +239,14 @@ export const DividendsView: React.FC = () => {
           </p>
         </div>
 
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-2 text-slate-400 mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Počet plateb v období</span>
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 shrink-0">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-white">
+          <div className="text-xl xl:text-2xl font-bold text-white tabular-nums">
             {periodSummary.count}
           </div>
           <p className="text-xs text-slate-400 mt-1">
@@ -285,7 +285,10 @@ export const DividendsView: React.FC = () => {
                       className="w-full bg-gradient-to-t from-emerald-600 to-teal-400 rounded-t-lg transition-all duration-300 group-hover:from-emerald-500 group-hover:to-teal-300"
                     />
                   </div>
-                  <span className="text-[10px] font-semibold text-slate-400 group-hover:text-emerald-400 transition-colors">
+                  <span
+                    className="text-[10px] font-semibold text-slate-400 group-hover:text-emerald-400 transition-colors w-full text-center truncate"
+                    title={formatCurrency(m.totalNetCZK, displayCurrency)}
+                  >
                     {formatCurrency(m.totalNetCZK, displayCurrency)}
                   </span>
                   <span className="text-[10px] text-slate-500 whitespace-nowrap">
@@ -299,9 +302,9 @@ export const DividendsView: React.FC = () => {
       </div>
 
       {/* 4. Dividendoví plátci & Detailní transakční tabulka */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Levý panel: Žebříček dividendových plátců a Yield on Cost */}
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm">
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm min-w-0 overflow-hidden">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-semibold text-white">Top plátci v období</h3>
@@ -325,12 +328,12 @@ export const DividendsView: React.FC = () => {
                       : 'bg-slate-800/40 border-slate-800 hover:bg-slate-800/80'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white text-xs">{h.normalizedTicker}</span>
-                      <span className="text-[11px] text-slate-400 truncate max-w-[120px]">{h.name}</span>
+                  <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="font-semibold text-white text-xs shrink-0">{h.normalizedTicker}</span>
+                      <span className="text-[11px] text-slate-400 truncate">{h.name}</span>
                     </div>
-                    <span className="text-xs font-bold text-emerald-400">
+                    <span className="text-xs font-bold text-emerald-400 shrink-0 whitespace-nowrap">
                       {formatCurrency(h.totalNetCZK, displayCurrency)}
                     </span>
                   </div>
@@ -353,10 +356,10 @@ export const DividendsView: React.FC = () => {
         </div>
 
         {/* Pravý panel: Detailní transakční log */}
-        <div className="lg:col-span-2 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col justify-between">
+        <div className="xl:col-span-2 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 backdrop-blur-sm flex flex-col justify-between min-w-0 overflow-hidden">
           <div>
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-              <div>
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-white">Transakční historie dividend</h3>
                 <p className="text-xs text-slate-400">
                   {selectedHolding
@@ -365,8 +368,8 @@ export const DividendsView: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <div className="relative flex-1 sm:w-48">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 min-w-[150px] sm:w-48">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <input
                     type="text"
@@ -379,7 +382,7 @@ export const DividendsView: React.FC = () => {
                 {selectedHolding && (
                   <button
                     onClick={() => setSelectedHolding(null)}
-                    className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    className="text-xs px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 whitespace-nowrap"
                   >
                     Zrušit ticker
                   </button>
@@ -387,7 +390,7 @@ export const DividendsView: React.FC = () => {
                 {selectedPeriod !== 'ALL' && (
                   <button
                     onClick={() => setSelectedPeriod('ALL')}
-                    className="text-xs px-2.5 py-1.5 rounded-xl bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30"
+                    className="text-xs px-2.5 py-1.5 rounded-xl bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/30 border border-indigo-500/30 whitespace-nowrap"
                   >
                     Zrušit období
                   </button>
@@ -452,7 +455,7 @@ export const DividendsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-slate-800/60 text-[11px] text-slate-500 flex justify-between items-center">
+          <div className="mt-3 pt-3 border-t border-slate-800/60 text-[11px] text-slate-500 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <span>
               Zobrazeno {Math.min(50, filteredDividends.length)} z {filteredDividends.length} plateb
               {selectedPeriod !== 'ALL' && ` v období ${getPeriodLabel(selectedPeriod)}`}

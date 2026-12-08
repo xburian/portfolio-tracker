@@ -40,15 +40,15 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
   const tradesCount = report.salesItems.length;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       {/* 1. Celkový prodej v daném roce (Hrubé tržby) */}
-      <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800/90 flex flex-col justify-between shadow-lg">
-        <div className="flex items-center justify-between text-xs text-slate-400">
-          <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-            <Receipt className="w-3.5 h-3.5 text-blue-400" />
-            <span>Celkový prodej ({report.taxYear})</span>
+      <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800/90 flex flex-col justify-between shadow-lg min-w-0 overflow-hidden">
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+          <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5 min-w-0">
+            <Receipt className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <span className="truncate">Celkový prodej ({report.taxYear})</span>
           </span>
-          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 font-semibold">
+          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 font-semibold shrink-0 whitespace-nowrap">
             {tradesCount} {tradesCount === 1 ? 'obchod' : tradesCount < 5 ? 'obchody' : 'obchodů'}
           </span>
         </div>
@@ -57,26 +57,26 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
           <MoneyDisplay
             amount={totalSalesCZK}
             currency="CZK"
-            className="text-2xl sm:text-3xl font-extrabold font-mono text-slate-100 tracking-tight"
+            className="text-xl xl:text-2xl font-extrabold font-mono text-slate-100 tracking-tight"
           />
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 mt-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 mt-1">
           <span>Osvobozeno (3letý test):</span>
-          <span className="font-mono text-emerald-400 font-semibold">
+          <span className="font-mono text-emerald-400 font-semibold whitespace-nowrap">
             {report.securities.exemptGrossSalesTimeTestCZK.toLocaleString('cs-CZ')} Kč
           </span>
         </div>
       </div>
 
       {/* 2. Za kolik nakoupeno (Nabývací cena / Výdaje dle FIFO) */}
-      <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800/90 flex flex-col justify-between shadow-lg">
-        <div className="flex items-center justify-between text-xs text-slate-400">
-          <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-            <ShoppingCart className="w-3.5 h-3.5 text-indigo-400" />
-            <span>Za kolik nakoupeno</span>
+      <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800/90 flex flex-col justify-between shadow-lg min-w-0 overflow-hidden">
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+          <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5 min-w-0">
+            <ShoppingCart className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+            <span className="truncate">Za kolik nakoupeno</span>
           </span>
-          <span className="text-[10px] text-slate-500 font-mono">
+          <span className="text-[10px] text-slate-500 font-mono shrink-0">
             FIFO nákupy
           </span>
         </div>
@@ -85,20 +85,20 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
           <MoneyDisplay
             amount={totalPurchaseCostCZK}
             currency="CZK"
-            className="text-2xl sm:text-3xl font-extrabold font-mono text-slate-100 tracking-tight"
+            className="text-xl xl:text-2xl font-extrabold font-mono text-slate-100 tracking-tight"
           />
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 mt-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 mt-1">
           <span>Poplatky brokerům:</span>
-          <span className="font-mono text-slate-300 font-semibold">
+          <span className="font-mono text-slate-300 font-semibold whitespace-nowrap">
             {totalFeesCZK.toLocaleString('cs-CZ')} Kč
           </span>
         </div>
       </div>
 
       {/* 3. Výsledný zisk nebo ztráta */}
-      <div className={`p-4 rounded-2xl border flex flex-col justify-between shadow-lg transition-all ${
+      <div className={`p-4 rounded-2xl border flex flex-col justify-between shadow-lg transition-all min-w-0 overflow-hidden ${
         isLoss
           ? 'bg-rose-950/20 border-rose-500/40 shadow-rose-950/20'
           : isProfitable
@@ -129,7 +129,7 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
 
         <div className="my-2.5">
           <div className="flex items-baseline gap-2">
-            <span className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${
+            <span className={`text-xl xl:text-2xl font-extrabold font-mono tracking-tight whitespace-nowrap ${
               isLoss ? 'text-rose-400' : isProfitable ? 'text-emerald-400' : 'text-slate-300'
             }`}>
               {totalNetResultCZK > 0 ? '+' : ''}
@@ -138,9 +138,9 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] border-t border-slate-800/80 pt-2 mt-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] border-t border-slate-800/80 pt-2 mt-1">
           <span className="text-slate-400">Dílčí základ daně (§ 10):</span>
-          <span className="font-mono font-bold text-slate-200">
+          <span className="font-mono font-bold text-slate-200 whitespace-nowrap">
             {report.securities.taxBaseSecuritiesCZK.toLocaleString('cs-CZ')} Kč
             {isLoss && (
               <span className="text-[10px] text-slate-500 ml-1 font-normal font-sans">(podlaha 0 Kč)</span>
@@ -150,7 +150,7 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
       </div>
 
       {/* 4. Celková daň k úhradě FÚ */}
-      <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-lg ${
+      <div className={`p-4 rounded-2xl border transition-all flex flex-col justify-between shadow-lg min-w-0 overflow-hidden ${
         totalTaxDue > 0
           ? 'bg-amber-950/20 border-amber-500/40 shadow-amber-950/20'
           : 'bg-emerald-950/15 border-emerald-500/40 shadow-emerald-950/20'
@@ -175,15 +175,15 @@ export const TaxMetricDeck: React.FC<TaxMetricDeckProps> = ({ report }) => {
           <MoneyDisplay
             amount={totalTaxDue}
             currency="CZK"
-            className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${
+            className={`text-xl xl:text-2xl font-extrabold font-mono tracking-tight ${
               totalTaxDue > 0 ? 'text-amber-400' : 'text-emerald-400'
             }`}
           />
         </div>
 
-        <div className="flex items-center justify-between text-[11px] border-t border-slate-800/80 pt-2 mt-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] border-t border-slate-800/80 pt-2 mt-1">
           <span className="text-slate-400">Rozpad doplatku:</span>
-          <span className="font-mono text-slate-300">
+          <span className="font-mono text-slate-300 whitespace-nowrap">
             § 10: <span className={sec10TaxDue > 0 ? 'text-amber-400 font-bold' : 'text-emerald-400'}>{sec10TaxDue} Kč</span> | § 8: <span className={divTaxDue > 0 ? 'text-amber-400 font-bold' : 'text-emerald-400'}>{divTaxDue} Kč</span>
           </span>
         </div>

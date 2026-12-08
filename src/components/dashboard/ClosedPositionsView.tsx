@@ -101,9 +101,9 @@ export const ClosedPositionsView: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* 5 KPI Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         {/* 1. Celkový realizovaný zisk */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Realizovaný zisk</span>
             <Coins className="w-3.5 h-3.5 text-indigo-400" />
@@ -123,7 +123,7 @@ export const ClosedPositionsView: React.FC = () => {
         </div>
 
         {/* 2. Win Rate % & Profit Factor */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Win Rate & Profit Factor</span>
             <Percent className="w-3.5 h-3.5 text-cyan-400" />
@@ -144,13 +144,13 @@ export const ClosedPositionsView: React.FC = () => {
         </div>
 
         {/* 3. Průměrný zisk / ztráta */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Průměrný zisk vs ztráta</span>
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           </div>
           <div className="mt-2">
-            <div className="flex items-baseline gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-xs font-mono font-bold text-emerald-400">
                 +<MoneyDisplay amount={summary.avgWinningTradeTarget} currency={displayCurrency} />
               </span>
@@ -168,7 +168,7 @@ export const ClosedPositionsView: React.FC = () => {
         </div>
 
         {/* 4. Časový test § 4 ZDP Ušetřená daň */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Ušetřená daň § 4 ZDP</span>
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -184,7 +184,7 @@ export const ClosedPositionsView: React.FC = () => {
         </div>
 
         {/* 5. Průměrná doba držení */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between col-span-2 sm:col-span-1">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Doba držení</span>
             <Clock className="w-3.5 h-3.5 text-amber-400" />
@@ -201,8 +201,8 @@ export const ClosedPositionsView: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"

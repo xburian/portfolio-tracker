@@ -103,7 +103,7 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {brokers.map((broker) => {
           const cfg = getBrokerConfig(broker.brokerId);
           const isExpanded = expandedBroker === broker.accountId;
@@ -122,14 +122,14 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
           return (
             <div
               key={`${broker.brokerId}-${broker.accountId}`}
-              className={`p-4 rounded-2xl bg-slate-900/70 border ${cfg.borderColor} shadow-lg ${cfg.glowColor} transition-all flex flex-col justify-between`}
+              className={`p-4 rounded-2xl bg-slate-900/70 border ${cfg.borderColor} shadow-lg ${cfg.glowColor} transition-all flex flex-col justify-between min-w-0 overflow-hidden`}
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <div className={`w-2.5 h-2.5 rounded-full ${cfg.dotColor} shrink-0`} />
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-sm text-slate-100">
                         {cfg.brandName}
                       </span>
@@ -137,13 +137,13 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
                         {broker.baseCurrency}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400 truncate max-w-[200px]">
+                    <div className="text-[11px] text-slate-400 truncate">
                       {broker.accountName}
                     </div>
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <div className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">
                     Doplatek FÚ
                   </div>
@@ -154,10 +154,10 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
               </div>
 
               {/* Financial Sales Summary: Prodej, Nákup, Zisk/Ztráta */}
-              <div className="grid grid-cols-3 gap-2 my-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-xs font-mono">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 my-3 p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-xs font-mono">
+                <div className="min-w-0">
                   <span className="text-[10px] text-slate-500 uppercase block font-sans">Prodej:</span>
-                  <span className="font-bold text-slate-200">
+                  <span className="font-bold text-slate-200 whitespace-nowrap">
                     {totalBrokerSales.toLocaleString('cs-CZ')} Kč
                   </span>
                   <span className="text-[10px] text-slate-500 block">
@@ -165,9 +165,9 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
                   </span>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <span className="text-[10px] text-slate-500 uppercase block font-sans">Nákup (FIFO):</span>
-                  <span className="font-bold text-slate-200">
+                  <span className="font-bold text-slate-200 whitespace-nowrap">
                     {totalBrokerCost.toLocaleString('cs-CZ')} Kč
                   </span>
                   <span className="text-[10px] text-slate-500 block">
@@ -175,9 +175,9 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
                   </span>
                 </div>
 
-                <div className="text-right">
+                <div className="sm:text-right min-w-0">
                   <span className="text-[10px] text-slate-500 uppercase block font-sans">Zisk / Ztráta:</span>
-                  <span className={`font-bold ${totalBrokerGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <span className={`font-bold whitespace-nowrap ${totalBrokerGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {totalBrokerGain > 0 ? '+' : ''}{totalBrokerGain.toLocaleString('cs-CZ')} Kč
                   </span>
                   <span className="text-[10px] text-slate-500 block font-sans">
@@ -187,9 +187,9 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
               </div>
 
               {/* Dividendy banner */}
-              <div className="flex items-center justify-between text-[11px] text-slate-400 mb-2 px-1">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 mb-2 px-1">
                 <span>Hrubé dividendy (zahraniční + CZ):</span>
-                <span className="font-mono text-slate-300 font-semibold">
+                <span className="font-mono text-slate-300 font-semibold whitespace-nowrap">
                   {(broker.dividends.foreignGrossCZK + broker.dividends.domesticGrossCZK).toLocaleString('cs-CZ')} Kč
                   {broker.dividends.czechTaxDueCZK > 0 && (
                     <span className="text-amber-400 ml-1">(doplatek {broker.dividends.czechTaxDueCZK} Kč)</span>
@@ -222,18 +222,18 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
                     </div>
 
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
-                      <div>Neosvobozené tržby:</div>
-                      <div className="text-right text-slate-200">
+                      <div className="min-w-0">Neosvobozené tržby:</div>
+                      <div className="text-right text-slate-200 whitespace-nowrap">
                         {broker.sales.taxableProceedsCZK.toLocaleString('cs-CZ')} Kč
                       </div>
 
-                      <div>Nabývací výdaje + poplatky:</div>
-                      <div className="text-right text-slate-200">
+                      <div className="min-w-0">Nabývací výdaje + poplatky:</div>
+                      <div className="text-right text-slate-200 whitespace-nowrap">
                         {(broker.sales.taxableAcquisitionCostCZK + broker.sales.taxableCommissionsCZK).toLocaleString('cs-CZ')} Kč
                       </div>
 
-                      <div>Neosvobozený zisk/ztráta:</div>
-                      <div className={`text-right font-bold ${
+                      <div className="min-w-0">Neosvobozený zisk/ztráta:</div>
+                      <div className={`text-right font-bold whitespace-nowrap ${
                         broker.sales.taxableNetResultCZK >= 0 ? 'text-emerald-400' : 'text-rose-400'
                       }`}>
                         {broker.sales.taxableNetResultCZK > 0 ? '+' : ''}
@@ -242,8 +242,8 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
 
                       {broker.sales.exemptProceedsCZK > 0 && (
                         <>
-                          <div className="text-emerald-400/90">Osvobozeno (3letý test):</div>
-                          <div className="text-right text-emerald-400 font-bold">
+                          <div className="text-emerald-400/90 min-w-0">Osvobozeno (3letý test):</div>
+                          <div className="text-right text-emerald-400 font-bold whitespace-nowrap">
                             {broker.sales.exemptProceedsCZK.toLocaleString('cs-CZ')} Kč
                           </div>
                         </>
@@ -258,23 +258,23 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
                     </div>
 
                     <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] font-mono text-slate-400">
-                      <div>Zahraniční hrubé:</div>
-                      <div className="text-right text-slate-200">
+                      <div className="min-w-0">Zahraniční hrubé:</div>
+                      <div className="text-right text-slate-200 whitespace-nowrap">
                         {broker.dividends.foreignGrossCZK.toLocaleString('cs-CZ')} Kč
                       </div>
 
-                      <div>Sraženo v zahraničí:</div>
-                      <div className="text-right text-slate-300">
+                      <div className="min-w-0">Sraženo v zahraničí:</div>
+                      <div className="text-right text-slate-300 whitespace-nowrap">
                         {broker.dividends.foreignWithholdingTaxPaidCZK.toLocaleString('cs-CZ')} Kč
                       </div>
 
-                      <div>Uplatnitelný zápočet SZDZ:</div>
-                      <div className="text-right text-emerald-400">
+                      <div className="min-w-0">Uplatnitelný zápočet SZDZ:</div>
+                      <div className="text-right text-emerald-400 whitespace-nowrap">
                         {broker.dividends.foreignAllowableCreditCZK.toLocaleString('cs-CZ')} Kč
                       </div>
 
-                      <div>Doplatek v ČR (§ 8):</div>
-                      <div className={`text-right font-bold ${
+                      <div className="min-w-0">Doplatek v ČR (§ 8):</div>
+                      <div className={`text-right font-bold whitespace-nowrap ${
                         broker.dividends.czechTaxDueCZK > 0 ? 'text-amber-400' : 'text-emerald-400'
                       }`}>
                         {broker.dividends.czechTaxDueCZK} Kč
@@ -282,12 +282,12 @@ export const BrokerTaxBreakdownGrid: React.FC<BrokerTaxBreakdownGridProps> = ({
 
                       {broker.dividends.domesticGrossCZK > 0 && (
                         <>
-                          <div className="text-slate-400">Tuzemské dividendy (§ 36):</div>
-                          <div className="text-right text-slate-200">
+                          <div className="text-slate-400 min-w-0">Tuzemské dividendy (§ 36):</div>
+                          <div className="text-right text-slate-200 whitespace-nowrap">
                             {broker.dividends.domesticGrossCZK.toLocaleString('cs-CZ')} Kč
                           </div>
-                          <div className="text-slate-500">Sraženo v ČR (15 %):</div>
-                          <div className="text-right text-slate-400">
+                          <div className="text-slate-500 min-w-0">Sraženo v ČR (15 %):</div>
+                          <div className="text-right text-slate-400 whitespace-nowrap">
                             {broker.dividends.domesticWithholdingTaxCZK.toLocaleString('cs-CZ')} Kč
                           </div>
                         </>

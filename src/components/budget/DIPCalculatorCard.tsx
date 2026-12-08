@@ -54,17 +54,17 @@ export const DIPCalculatorCard: React.FC = () => {
   };
 
   return (
-    <div className="glass-panel p-6 rounded-2xl space-y-5 border border-indigo-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-indigo-950/30">
+    <div className="glass-panel p-6 rounded-2xl space-y-5 border border-indigo-500/30 bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-indigo-950/30 overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 shrink-0">
             <Landmark className="w-5 h-5" />
           </div>
-          <div>
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-white tracking-tight flex flex-wrap items-center gap-2">
               <span>DIP & Daňový akcelerátor (§ 15a ZDP)</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold whitespace-nowrap">
                 Až 7 200 Kč / rok od státu
               </span>
             </h3>
@@ -74,7 +74,7 @@ export const DIPCalculatorCard: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono shrink-0">
           <span className="text-slate-400 text-[11px] px-2">Sazba daně:</span>
           <button
             onClick={() => setTaxBracketPct(15)}
@@ -96,9 +96,9 @@ export const DIPCalculatorCard: React.FC = () => {
       </div>
 
       {/* Inputs Deck */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-xs font-mono">
         {/* Vlastní měsíční vklad */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 min-w-0">
           <span className="text-slate-400 text-[11px] block">Vlastní vklad do DIP:</span>
           <div className="flex items-center gap-2 mt-1">
             <input
@@ -117,7 +117,7 @@ export const DIPCalculatorCard: React.FC = () => {
         </div>
 
         {/* Příspěvek zaměstnavatele */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 min-w-0">
           <span className="text-slate-400 text-[11px] block">Příspěvek zaměstnavatele:</span>
           <div className="flex items-center gap-2 mt-1">
             <input
@@ -136,7 +136,7 @@ export const DIPCalculatorCard: React.FC = () => {
         </div>
 
         {/* Roční daňová vratka */}
-        <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex flex-col justify-between min-w-0">
           <div>
             <span className="text-emerald-400 text-[11px] font-bold block">Čistá roční vratka daně:</span>
             <div className="text-xl font-bold text-emerald-300 mt-0.5">
@@ -149,9 +149,9 @@ export const DIPCalculatorCard: React.FC = () => {
         </div>
 
         {/* Investiční horizont */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col justify-between min-w-0">
           <span className="text-slate-400 text-[11px] block">Horizont do 60 let:</span>
-          <div className="flex items-center gap-1.5 mt-1">
+          <div className="flex flex-wrap items-center gap-1.5 mt-1">
             {[10, 15, 20, 25, 30].map((yr) => (
               <button
                 key={yr}
@@ -197,7 +197,7 @@ export const DIPCalculatorCard: React.FC = () => {
         <button
           onClick={handleAddTaxBonusToBudget}
           disabled={hasTaxRefundBonus}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shrink-0 ${
+          className={`flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all w-full sm:w-auto text-center ${
             hasTaxRefundBonus
               ? 'bg-slate-800 text-emerald-400 border border-emerald-500/30 opacity-80 cursor-default'
               : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 hover:scale-105 active:scale-95'
