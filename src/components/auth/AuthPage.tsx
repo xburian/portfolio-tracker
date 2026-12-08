@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
-import { Lock, Mail, User as UserIcon, PieChart, ShieldCheck, AlertCircle, ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Lock, Mail, User as UserIcon, PieChart, ShieldCheck, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
 import { useAuthStore } from '@/lib/stores/useAuthStore';
 
 export const AuthPage: React.FC = () => {
   const login = useAuthStore((s) => s.login);
   const register = useAuthStore((s) => s.register);
+  const loginAsDemo = useAuthStore((s) => s.loginAsDemo);
+  const checkAuthCapabilities = useAuthStore((s) => s.checkAuthCapabilities);
+  const demoLoginAvailable = useAuthStore((s) => s.demoLoginAvailable);
   const isSubmitting = useAuthStore((s) => s.isSubmitting);
   const error = useAuthStore((s) => s.error);
   const clearError = useAuthStore((s) => s.clearError);
+
+  useEffect(() => {
+    checkAuthCapabilities();
+  }, [checkAuthCapabilities]);
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -186,6 +193,20 @@ export const AuthPage: React.FC = () => {
               {!isSubmitting && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
+
+          {demoLoginAvailable && (
+            <div className="mt-4 pt-4 border-t border-slate-800/80">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => loginAsDemo()}
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 disabled:opacity-50 text-emerald-300 font-semibold text-xs transition-all flex items-center justify-center gap-2"
+              >
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <span>Demo / Host (lokální režim bez DB)</span>
+              </button>
+            </div>
+          )}
 
           <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-mono">
             <span className="flex items-center gap-1.5">
