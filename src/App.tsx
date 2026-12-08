@@ -18,6 +18,7 @@ import { MetricDeck } from '@/components/dashboard/MetricDeck';
 import { PerformanceMetricsCard } from '@/components/dashboard/PerformanceMetricsCard';
 import { DonutAllocation } from '@/components/dashboard/DonutAllocation';
 import { DailyChangeDeck } from '@/components/dashboard/DailyChangeDeck';
+import { Portfolio24hChart } from '@/components/dashboard/Portfolio24hChart';
 import { FIREStatusBar } from '@/components/dashboard/FIREStatusBar';
 import { QuickFilterBar } from '@/components/dashboard/QuickFilterBar';
 import { HoldingsTable } from '@/components/holdings/HoldingsTable';
@@ -314,6 +315,7 @@ export const App: React.FC = () => {
                   <MetricDeck summary={summary} onOpenCashManager={() => setCashModalOpen(true)} />
                   <FIREStatusBar onOpenRebalancer={() => setRebalancerOpen(true)} />
                   <DailyChangeDeck />
+                  <Portfolio24hChart valuations={valuations} />
                   <PerformanceMetricsCard valuations={valuations} />
                   <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
                     <div className="xl:col-span-3 flex flex-col gap-4 min-w-0">

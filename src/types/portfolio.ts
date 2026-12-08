@@ -270,3 +270,59 @@ export interface FeeAuditSummary {
   feeDragPercentPerAnnum: number;
   compoundedLoss20YearsTarget: number; // 20 years at 8% p.a.
 }
+
+export interface IntradaySeries {
+  symbol: string;
+  currency: string;
+  previousClose: number;
+  timestamps: number[]; // Unix seconds
+  closes: (number | null)[];
+}
+
+export interface PortfolioIntradayPoint {
+  timestamp: number; // Unix seconds
+  label: string; // HH:mm
+  portfolioValue: number; // Total NAV (securities + cash) or securitiesValue depending on toggle
+  securitiesValue: number;
+  cashValue: number;
+  deltaValue: number;
+  deltaPercent: number;
+}
+
+export interface HoldingIntradayPoint {
+  timestamp: number; // Unix seconds
+  label: string; // HH:mm
+  priceNative: number;
+  valueTarget: number;
+  deltaValue: number;
+  deltaPercent: number;
+}
+
+export interface HoldingIntradayContribution {
+  holdingId: string;
+  ticker: string;
+  name: string;
+  instrumentCurrency: CurrencyCode;
+  quantity: number;
+  startValueTarget: number;
+  endValueTarget: number;
+  changeTarget: number;
+  changePercent: number;
+  startPriceNative: number;
+  endPriceNative: number;
+  points: HoldingIntradayPoint[];
+}
+
+export interface Portfolio24hTimeline {
+  points: PortfolioIntradayPoint[];
+  contributions: HoldingIntradayContribution[];
+  startValue: number;
+  endValue: number;
+  highValue: number;
+  lowValue: number;
+  changeValue: number;
+  changePercent: number;
+  windowStartSec: number;
+  windowEndSec: number;
+  isWeekendFallback: boolean;
+}

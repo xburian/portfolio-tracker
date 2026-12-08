@@ -233,6 +233,87 @@ export function isSampleFilesEnabled(): boolean {
   return existsSync(sampleDir);
 }
 
+async function fetchYahooChartHistory(
+  symbol: string,
+  range: string,
+  interval: string
+): Promise<Record<string, unknown> | null> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+    symbol
+  )}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/json',
+      },
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as {
+      chart?: {
+        result?: Array<{
+          meta?: Record<string, any>;
+          timestamp?: number[];
+          indicators?: { quote?: Array<{ close?: Array<number | null> }> };
+        }>;
+      };
+    };
+
+    const result = json.chart?.result?.[0];
+    const meta = result?.meta;
+    const timestamps = Array.isArray(result?.timestamp) ? result.timestamp : [];
+    const closes = Array.isArray(result?.indicators?.quote?.[0]?.close)
+      ? result.indicators.quote[0].close
+      : [];
+
+    if (!meta || timestamps.length === 0 || closes.length === 0) return null;
+
+    const previousClose = Number(
+      meta.chartPreviousClose ?? meta.previousClose ?? meta.regularMarketPrice ?? 0
+    );
+
+    return {
+      symbol,
+      currency: String(meta.currency || 'USD').toUpperCase(),
+      previousClose,
+      timestamps,
+      closes,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function parseValidatedSymbols(url: URL): { symbols: string[] } | { error: string } {
+  const symbolsParam = url.searchParams.get('symbols') || '';
+  const rawSymbols = symbolsParam
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+
+  if (rawSymbols.length === 0) {
+    return { error: 'Missing symbols parameter' };
+  }
+
+  const uniqueSymbols = Array.from(new Set(rawSymbols));
+  if (uniqueSymbols.length > MAX_QUOTE_SYMBOLS) {
+    return { error: `Too many symbols (max ${MAX_QUOTE_SYMBOLS})` };
+  }
+  for (const sym of uniqueSymbols) {
+    if (!SYMBOL_REGEX.test(sym)) {
+      return { error: `Invalid symbol format: ${sym}` };
+    }
+  }
+
+  return { symbols: uniqueSymbols };
+}
+
 async function fetchYahooQuote(symbol: string): Promise<Record<string, unknown> | null> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`;
   try {
@@ -716,25 +797,11 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
     }
 
     if (pathname === '/api/quotes' && req.method === 'GET') {
-      const symbolsParam: string = url.searchParams.get('symbols') ?? '';
-      const rawSymbols: string[] = symbolsParam
-        .split(',')
-        .map((s: string) => s.trim().toUpperCase())
-        .filter(Boolean);
-
-      if (rawSymbols.length === 0) {
-        return jsonResponse(req, { error: 'Missing symbols parameter' }, 400);
+      const parsedSymbols = parseValidatedSymbols(url);
+      if ('error' in parsedSymbols) {
+        return jsonResponse(req, { error: parsedSymbols.error }, 400);
       }
-
-      const uniqueSymbols: string[] = Array.from(new Set<string>(rawSymbols));
-      if (uniqueSymbols.length > MAX_QUOTE_SYMBOLS) {
-        return jsonResponse(req, { error: `Too many symbols (max ${MAX_QUOTE_SYMBOLS})` }, 400);
-      }
-      for (const sym of uniqueSymbols) {
-        if (!SYMBOL_REGEX.test(sym)) {
-          return jsonResponse(req, { error: `Invalid symbol format: ${sym}` }, 400);
-        }
-      }
+      const uniqueSymbols = parsedSymbols.symbols;
 
       const cacheKeys: string[] = uniqueSymbols.map((s: string) => `cache:quote:${s}`);
       const cachedValues = await storage.mget(cacheKeys);
@@ -781,6 +848,72 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       }
 
       return jsonResponse(req, { quotes: results, timestamp: Date.now() });
+    }
+
+    if (pathname === '/api/quotes/history' && req.method === 'GET') {
+      const parsedSymbols = parseValidatedSymbols(url);
+      if ('error' in parsedSymbols) {
+        return jsonResponse(req, { error: parsedSymbols.error }, 400);
+      }
+      const uniqueSymbols = parsedSymbols.symbols;
+
+      const allowedRanges = new Set(['1d', '5d']);
+      const allowedIntervals = new Set(['5m', '15m', '30m', '1h']);
+      const range = url.searchParams.get('range') || '5d';
+      const interval = url.searchParams.get('interval') || '15m';
+
+      if (!allowedRanges.has(range)) {
+        return jsonResponse(req, { error: 'Invalid range (allowed: 1d, 5d)' }, 400);
+      }
+      if (!allowedIntervals.has(interval)) {
+        return jsonResponse(req, { error: 'Invalid interval (allowed: 5m, 15m, 30m, 1h)' }, 400);
+      }
+
+      const cacheKeys = uniqueSymbols.map((s) => `cache:chart:${s}:${range}:${interval}`);
+      const cachedValues = await storage.mget(cacheKeys);
+      const results: Record<string, unknown> = {};
+      const missingSymbols: string[] = [];
+
+      uniqueSymbols.forEach((sym, idx) => {
+        const raw = cachedValues[idx];
+        if (raw) {
+          try {
+            results[sym] = JSON.parse(raw);
+            return;
+          } catch {
+            // refetch
+          }
+        }
+        missingSymbols.push(sym);
+      });
+
+      if (missingSymbols.length > 0) {
+        const toCache: Array<{ key: string; value: string; ttlSeconds: number }> = [];
+        const CHUNK_SIZE = 5;
+        for (let i = 0; i < missingSymbols.length; i += CHUNK_SIZE) {
+          const chunk = missingSymbols.slice(i, i + CHUNK_SIZE);
+          await Promise.allSettled(
+            chunk.map(async (sym) => {
+              const series = await fetchYahooChartHistory(sym, range, interval);
+              if (series) {
+                results[sym] = series;
+                toCache.push({
+                  key: `cache:chart:${sym}:${range}:${interval}`,
+                  value: JSON.stringify(series),
+                  ttlSeconds: 300,
+                });
+              } else {
+                results[sym] = null;
+              }
+            })
+          );
+        }
+        if (toCache.length > 0) {
+          await storage.mset(toCache).catch(() => {});
+        }
+      }
+
+      return jsonResponse(req, { series: results, timestamp: Date.now() });
     }
 
     if (pathname === '/api/fx' && req.method === 'GET') {
