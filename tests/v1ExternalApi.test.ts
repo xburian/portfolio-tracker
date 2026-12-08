@@ -1,6 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import * as XLSX from 'xlsx';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MemoryStorage } from '../server/storage/memoryStorage';
 import { handleApiRequest } from '../server/app';
@@ -37,25 +34,11 @@ describe('External REST API v1 (/api/v1/*)', () => {
   });
 
   it('imports a broker statement via /api/v1/import/statement and analyzes portfolio', async () => {
-    const xtbPath = join(process.cwd(), 'sample_data', 'XTB_CZK_1726393.xlsx');
-    let fileName = 'XTB_CZK_1726393.xlsx';
-    let base64: string;
-
-    if (existsSync(xtbPath)) {
-      base64 = readFileSync(xtbPath).toString('base64');
-    } else {
-      // Build a synthetic XTB .xlsx workbook in memory for CI environments without sample_data/
-      const wb = XLSX.utils.book_new();
-      const openRows = [
-        ['Account', '1726393', 'Currency', 'CZK'],
-        ['Position', 'Symbol', 'Type', 'Volume', 'Open time', 'Open price', 'Market price', 'Profit'],
-        ['1001', 'SXR8.DE', 'BUY', 2, '2023-01-15 10:00:00', 400, 500, 5000],
-        ['1002', 'AAPL.US', 'BUY', 5, '2024-06-10 14:30:00', 190, 220, 3500],
-      ];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(openRows), 'OPEN POSITION 1726393');
-      const out = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
-      base64 = out.toString('base64');
-    }
+    const csvText = [
+      'Ticker,Name,Shares,Price,Currency',
+      'SXR8.DE,iShares Core S&P 500,2,500,EUR',
+      'AAPL,Apple Inc,5,210,USD',
+    ].join('\n');
 
     const importRes = await handleApiRequest(
       new Request('http://localhost:3001/api/v1/import/statement', {
@@ -65,8 +48,8 @@ describe('External REST API v1 (/api/v1/*)', () => {
           Authorization: `Bearer ${patToken}`,
         },
         body: JSON.stringify({
-          fileName,
-          base64,
+          fileName: 'broker_statement.csv',
+          text: csvText,
           mode: 'replace_account',
         }),
       }),
@@ -76,8 +59,8 @@ describe('External REST API v1 (/api/v1/*)', () => {
     expect(importRes.status).toBe(200);
     const importJson = await importRes.json();
     expect(importJson.success).toBe(true);
-    expect(importJson.brokerId).toBe('XTB');
-    expect(importJson.holdingsCount).toBeGreaterThan(0);
+    expect(importJson.brokerId).toBe('GENERIC_CSV');
+    expect(importJson.holdingsCount).toBe(2);
     expect(importJson.revision).toBe(1);
 
     // Re-importing in replace_account mode should not duplicate lots
@@ -89,8 +72,8 @@ describe('External REST API v1 (/api/v1/*)', () => {
           Authorization: `Bearer ${patToken}`,
         },
         body: JSON.stringify({
-          fileName,
-          base64,
+          fileName: 'broker_statement.csv',
+          text: csvText,
           mode: 'replace_account',
         }),
       }),
