@@ -1,10 +1,11 @@
 import { StorageAdapter } from '../storage/storageAdapter.js';
+import { ApiKeyService, PAT_PREFIX } from './apiKeyService.js';
 import {
   ACCESS_TOKEN_EXPIRY_SECONDS,
   JwtService,
   REFRESH_TOKEN_EXPIRY_SECONDS,
 } from './jwtService.js';
-import { JwtAccessPayload } from './types.js';
+import { ApiKeyScope, AuthContext } from './types.js';
 
 export const ACCESS_COOKIE_NAME = 'access_token';
 export const REFRESH_COOKIE_NAME = 'pt_refresh_token';
@@ -49,9 +50,28 @@ export class AuthMiddleware {
     return cookies[REFRESH_COOKIE_NAME] || null;
   }
 
-  static async authenticate(req: Request, storage?: StorageAdapter): Promise<JwtAccessPayload | null> {
+  static async authenticate(req: Request, storage?: StorageAdapter): Promise<AuthContext | null> {
     const token = this.extractAccessToken(req);
     if (!token) return null;
+
+    if (token.startsWith(PAT_PREFIX)) {
+      if (!storage) return null;
+      const apiKeyService = new ApiKeyService(storage);
+      const record = await apiKeyService.verifyToken(token);
+      if (!record) return null;
+
+      return {
+        sub: record.userId,
+        email: '',
+        name: `API Key: ${record.name}`,
+        role: 'user',
+        profileId: '',
+        jti: `pat:${record.keyId}`,
+        authType: 'pat',
+        scopes: record.scopes,
+        keyId: record.keyId,
+      };
+    }
 
     const payload = await JwtService.verifyAccessToken(token);
     if (!payload) return null;
@@ -69,7 +89,15 @@ export class AuthMiddleware {
       }
     }
 
-    return payload;
+    return {
+      ...payload,
+      authType: 'jwt',
+    };
+  }
+
+  static hasScope(auth: AuthContext, requiredScope: ApiKeyScope): boolean {
+    if (auth.authType === 'jwt') return true;
+    return Array.isArray(auth.scopes) && auth.scopes.includes(requiredScope);
   }
 
   private static shouldUseSecureCookie(req?: Request): boolean {

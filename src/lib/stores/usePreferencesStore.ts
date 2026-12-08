@@ -9,7 +9,8 @@ export type ActiveTab =
   | 'projection'
   | 'breakdown'
   | 'clusters'
-  | 'tax';
+  | 'tax'
+  | 'insights';
 
 interface PreferencesState {
   privacyMode: boolean;

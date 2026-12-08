@@ -61,3 +61,33 @@ export interface LoginDto {
   email: string;
   password: string;
 }
+
+export type ApiKeyScope = 'read' | 'write' | 'analyze';
+
+export interface ApiKeyRecord {
+  keyId: string;
+  userId: string;
+  name: string;
+  prefix: string;
+  tokenHash: string;
+  scopes: ApiKeyScope[];
+  createdAt: string;
+  lastUsedAt?: string;
+  expiresAt?: string;
+}
+
+export interface ApiKeyPublic {
+  keyId: string;
+  name: string;
+  prefix: string;
+  scopes: ApiKeyScope[];
+  createdAt: string;
+  lastUsedAt?: string;
+  expiresAt?: string;
+}
+
+export interface AuthContext extends JwtAccessPayload {
+  authType: 'jwt' | 'pat';
+  scopes?: ApiKeyScope[];
+  keyId?: string;
+}

@@ -14,6 +14,7 @@ const TAB_TITLES: Record<string, string> = {
   dividends: 'Dividendy',
   projection: 'Predikce bohatství',
   tax: 'Daně & Optimalizace',
+  insights: 'Analytik & MCP',
   breakdown: 'Vizuální rozpad',
   clusters: 'Klastry & Pravidla',
 };

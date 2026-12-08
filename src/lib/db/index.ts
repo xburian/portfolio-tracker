@@ -11,6 +11,7 @@ import {
 } from '@/types/portfolio';
 import { DividendTransaction } from '@/types/dividend';
 import { SalaryConfig, ExpenseCategory } from '@/types/budget';
+import { AnalystRecommendation } from '@/types/recommendation';
 
 export interface StoredExchangeRate {
   pair: string;
@@ -42,6 +43,7 @@ export const db = new Dexie('PortfolioTrackerDB') as Dexie & {
   salaryConfigs: EntityTable<SalaryConfig, 'profileId'>;
   expenseCategories: EntityTable<ExpenseCategory, 'id'>;
   closedPositions: EntityTable<ClosedPosition, 'id'>;
+  recommendations: EntityTable<AnalystRecommendation, 'id'>;
 };
 
 // Block every Dexie mutation when user is not authenticated (except internal logout/switch wipe)
@@ -137,4 +139,23 @@ db.version(4).stores({
   expenseCategories: 'id, profileId, name, isEssential',
   closedPositions:
     'id, profileId, accountId, normalizedTicker, closeDateUtc, isTimeTestExempt, [profileId+closeDateUtc]',
+});
+
+// Dexie Version 5: External API / MCP Analyst Recommendations
+db.version(5).stores({
+  profiles: 'id, isDefault, createdAt',
+  accounts: 'id, profileId, brokerId, accountNumber',
+  holdings: 'id, profileId, accountId, normalizedTicker, clusterId, assetClass',
+  lots: 'id, profileId, accountId, holdingId, ticketId',
+  clusters: 'id, profileId, name',
+  rules: 'id, profileId, pattern, assignedClusterId',
+  cashLedger: 'id, profileId, accountId, type, timeUtc',
+  exchangeRates: 'pair, timestamp',
+  dividends:
+    'id, profileId, accountId, normalizedTicker, isin, paymentDateUtc, yearMonth, [profileId+yearMonth], [profileId+normalizedTicker]',
+  salaryConfigs: 'profileId, paydayDayOfMonth, updatedAt',
+  expenseCategories: 'id, profileId, name, isEssential',
+  closedPositions:
+    'id, profileId, accountId, normalizedTicker, closeDateUtc, isTimeTestExempt, [profileId+closeDateUtc]',
+  recommendations: 'id, profileId, ticker, status, createdAt',
 });

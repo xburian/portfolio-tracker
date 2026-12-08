@@ -7,28 +7,23 @@ import {
   StorageUnavailableError,
 } from './storage/index.js';
 import { AuthMiddleware } from './auth/authMiddleware.js';
+import { ApiKeyService } from './auth/apiKeyService.js';
 import { AuthError, AuthService } from './auth/authService.js';
 import {
   ACCESS_TOKEN_EXPIRY_SECONDS,
   REFRESH_TOKEN_EXPIRY_SECONDS,
 } from './auth/jwtService.js';
-import { JwtAccessPayload } from './auth/types.js';
+import { AuthContext } from './auth/types.js';
+import {
+  PORTFOLIO_COLLECTIONS,
+  PortfolioCollection,
+  PortfolioRepo,
+  RevisionConflictError,
+} from './services/portfolioRepo.js';
+import { handleV1Request } from './routes/v1Router.js';
+import { handleMcpRequest } from './mcp/mcpRouter.js';
 
-export const PORTFOLIO_COLLECTIONS = [
-  'profiles',
-  'accounts',
-  'holdings',
-  'lots',
-  'clusters',
-  'rules',
-  'cashLedger',
-  'dividends',
-  'closedPositions',
-  'salaryConfigs',
-  'expenseCategories',
-] as const;
-
-export type PortfolioCollection = (typeof PORTFOLIO_COLLECTIONS)[number];
+export { PORTFOLIO_COLLECTIONS, type PortfolioCollection };
 
 const syncPreferencesSchema = z
   .object({
@@ -51,10 +46,12 @@ const syncPayloadSchema = z.object({
       closedPositions: z.array(z.record(z.unknown())).optional(),
       salaryConfigs: z.array(z.record(z.unknown())).optional(),
       expenseCategories: z.array(z.record(z.unknown())).optional(),
+      recommendations: z.array(z.record(z.unknown())).optional(),
     })
     .strict()
     .optional(),
   preferences: syncPreferencesSchema.optional(),
+  expectedRevision: z.number().int().nonnegative().optional(),
 });
 
 const MAX_SYNC_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -324,7 +321,7 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       return new Response(null, { status: 403, headers: buildSecurityHeaders(req) });
     }
     const headers = buildSecurityHeaders(req);
-    headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     headers.set(
       'Access-Control-Allow-Headers',
       'Content-Type, Authorization, X-Requested-With'
@@ -456,11 +453,72 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
     }
 
     // 5. Default-Deny Authentication Gate for ALL other /api/* routes
-    const authPayload: JwtAccessPayload | null = await AuthMiddleware.authenticate(req, storage);
+    const authPayload: AuthContext | null = await AuthMiddleware.authenticate(req, storage);
     if (!authPayload) {
       return jsonResponse(req, { error: 'Unauthorized' }, 401);
     }
     const userId = authPayload.sub;
+
+    // 5b. External REST API v1 & Streamable HTTP MCP Endpoint
+    if (pathname.startsWith('/api/v1/')) {
+      const v1Res = await handleV1Request(req, pathname, url, authPayload, storage, {
+        jsonResponse,
+        readJsonWithLimit,
+        enforceRateLimit,
+      });
+      if (v1Res) return v1Res;
+    }
+
+    if (pathname === '/api/mcp') {
+      return await handleMcpRequest(req, authPayload, storage, {
+        jsonResponse,
+        readJsonWithLimit,
+        enforceRateLimit,
+      });
+    }
+
+    // 5c. Personal Access Token (API Key) Management (JWT sessions only)
+    if (pathname === '/api/auth/api-keys' || pathname.startsWith('/api/auth/api-keys/')) {
+      if (authPayload.authType !== 'jwt') {
+        return jsonResponse(req, { error: 'API key management requires a web JWT session' }, 403);
+      }
+      const apiKeyService = new ApiKeyService(storage);
+
+      if (pathname === '/api/auth/api-keys' && req.method === 'GET') {
+        const keys = await apiKeyService.listKeys(userId);
+        return jsonResponse(req, { keys });
+      }
+
+      if (pathname === '/api/auth/api-keys' && req.method === 'POST') {
+        const body = (await readJsonWithLimit(req, 16 * 1024)) as Record<string, unknown>;
+        try {
+          const created = await apiKeyService.createKey(userId, {
+            name: typeof body.name === 'string' ? body.name : '',
+            scopes: Array.isArray(body.scopes)
+              ? (body.scopes as Array<'read' | 'write' | 'analyze'>)
+              : undefined,
+            expiresInDays:
+              typeof body.expiresInDays === 'number' ? body.expiresInDays : undefined,
+          });
+          return jsonResponse(req, created, 201);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Nepodařilo se vytvořit API klíč';
+          return jsonResponse(req, { error: msg }, 400);
+        }
+      }
+
+      if (pathname.startsWith('/api/auth/api-keys/') && req.method === 'DELETE') {
+        const keyId = pathname.slice('/api/auth/api-keys/'.length).trim();
+        if (!keyId) {
+          return jsonResponse(req, { error: 'Missing keyId' }, 400);
+        }
+        const revoked = await apiKeyService.revokeKey(userId, keyId);
+        if (!revoked) {
+          return jsonResponse(req, { error: 'API key not found' }, 404);
+        }
+        return jsonResponse(req, { success: true });
+      }
+    }
 
     // 6. Authenticated Routes
     if (pathname === '/api/auth/me' && req.method === 'GET') {
@@ -501,61 +559,23 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       });
     }
 
-    if (pathname === '/api/sync' && req.method === 'GET') {
-      const keys = [
-        ...PORTFOLIO_COLLECTIONS.map((col) => `portfolio:${userId}:${col}`),
-        `portfolio:${userId}:preferences`,
-        `portfolio:${userId}:meta`,
-      ];
-      const values = await storage.mget(keys);
-
-      const data: Record<string, unknown> = {};
-      let hasData = false;
-
-      PORTFOLIO_COLLECTIONS.forEach((col, idx) => {
-        const raw = values[idx];
-        if (raw) {
-          try {
-            const parsed = JSON.parse(raw);
-            data[col] = parsed;
-            if (Array.isArray(parsed) ? parsed.length > 0 : parsed !== null) {
-              hasData = true;
-            }
-          } catch {
-            data[col] = [];
-          }
-        } else {
-          data[col] = [];
-        }
+    if (pathname === '/api/sync/status' && req.method === 'GET') {
+      const meta = await PortfolioRepo.getMeta(storage, userId);
+      return jsonResponse(req, {
+        revision: meta?.revision ?? 0,
+        syncedAt: meta?.syncedAt || null,
       });
+    }
 
-      const prefsRaw = values[PORTFOLIO_COLLECTIONS.length];
-      let preferences: unknown = null;
-      if (prefsRaw) {
-        try {
-          preferences = JSON.parse(prefsRaw);
-        } catch {
-          preferences = null;
-        }
-      }
-
-      const metaRaw = values[PORTFOLIO_COLLECTIONS.length + 1];
-      let meta: unknown = null;
-      if (metaRaw) {
-        try {
-          meta = JSON.parse(metaRaw);
-        } catch {
-          meta = null;
-        }
-      }
-
+    if (pathname === '/api/sync' && req.method === 'GET') {
+      const loaded = await PortfolioRepo.load(storage, userId);
       return jsonResponse(req, {
         success: true,
         userId,
-        hasData,
-        data,
-        preferences,
-        meta,
+        hasData: loaded.hasData,
+        data: loaded.data,
+        preferences: loaded.preferences,
+        meta: loaded.meta,
       });
     }
 
@@ -570,46 +590,34 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
         );
       }
 
-      const payloadData = parsed.data.data || {};
-      const counts: Record<string, number> = {};
-      const entries: Array<{ key: string; value: string }> = [];
+      try {
+        const meta = await PortfolioRepo.save(
+          storage,
+          userId,
+          (parsed.data.data || {}) as Partial<import('./services/portfolioRepo.js').PortfolioDataMap>,
+          {
+            preferences: parsed.data.preferences,
+            expectedRevision: parsed.data.expectedRevision,
+          }
+        );
 
-      for (const col of PORTFOLIO_COLLECTIONS) {
-        const val = payloadData[col];
-        if (val !== undefined) {
-          entries.push({
-            key: `portfolio:${userId}:${col}`,
-            value: JSON.stringify(val),
-          });
-          counts[col] = val.length;
-        }
-      }
-
-      if (parsed.data.preferences !== undefined) {
-        entries.push({
-          key: `portfolio:${userId}:preferences`,
-          value: JSON.stringify(parsed.data.preferences),
+        return jsonResponse(req, {
+          success: true,
+          userId,
+          syncedAt: meta.syncedAt,
+          revision: meta.revision,
+          counts: meta.counts,
         });
+      } catch (err) {
+        if (err instanceof RevisionConflictError) {
+          return jsonResponse(
+            req,
+            { error: err.message, currentRevision: err.currentRevision },
+            409
+          );
+        }
+        throw err;
       }
-
-      const meta = {
-        userId,
-        syncedAt: new Date().toISOString(),
-        counts,
-      };
-      entries.push({
-        key: `portfolio:${userId}:meta`,
-        value: JSON.stringify(meta),
-      });
-
-      await storage.mset(entries);
-
-      return jsonResponse(req, {
-        success: true,
-        userId,
-        syncedAt: meta.syncedAt,
-        counts,
-      });
     }
 
     if (pathname === '/api/sync' && req.method === 'DELETE') {

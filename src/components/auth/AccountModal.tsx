@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   X,
@@ -10,9 +10,24 @@ import {
   AlertCircle,
   UploadCloud,
   ShieldCheck,
+  Plus,
+  Trash2,
+  Copy,
+  Check,
+  Bot,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/stores/useAuthStore';
 import { ServerSyncService } from '@/lib/services/serverSyncService';
+import { apiFetch } from '@/lib/services/apiClient';
+
+interface ApiKeyItem {
+  keyId: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt?: string;
+}
 
 interface AccountModalProps {
   open: boolean;
@@ -29,8 +44,82 @@ export const AccountModal: React.FC<AccountModalProps> = ({ open, onOpenChange }
 
   const [manualMessage, setManualMessage] = useState<string | null>(null);
   const [manualError, setManualError] = useState<string | null>(null);
+  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([]);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [createdToken, setCreatedToken] = useState<string | null>(null);
+  const [copiedToken, setCopiedToken] = useState(false);
+  const [copiedMcp, setCopiedMcp] = useState(false);
+  const [isCreatingKey, setIsCreatingKey] = useState(false);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    apiFetch('/api/auth/api-keys')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.keys) setApiKeys(data.keys);
+      })
+      .catch(() => {});
+  }, [open, user]);
 
   if (!user) return null;
+
+  const handleCreateApiKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newKeyName.trim()) return;
+    setIsCreatingKey(true);
+    setManualError(null);
+    try {
+      const res = await apiFetch('/api/auth/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newKeyName.trim(),
+          scopes: ['read', 'write', 'analyze'],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setManualError(data.error || 'Nepodařilo se vytvořit API klíč');
+        return;
+      }
+      setCreatedToken(data.token);
+      setApiKeys((prev) => [data.key, ...prev]);
+      setNewKeyName('');
+    } catch {
+      setManualError('Chyba při vytváření API klíče');
+    } finally {
+      setIsCreatingKey(false);
+    }
+  };
+
+  const handleRevokeApiKey = async (keyId: string) => {
+    try {
+      const res = await apiFetch(`/api/auth/api-keys/${encodeURIComponent(keyId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setApiKeys((prev) => prev.filter((k) => k.keyId !== keyId));
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://your-app.vercel.app';
+  const mcpSnippet = JSON.stringify(
+    {
+      mcpServers: {
+        'portfolio-tracker': {
+          url: `${origin}/api/mcp`,
+          headers: {
+            Authorization: `Bearer ${createdToken || '<YOUR_PAT_TOKEN>'}`,
+          },
+        },
+      },
+    },
+    null,
+    2
+  );
 
   const isPersistentRedis = storageStatus?.type === 'upstash' || storageStatus?.type === 'redis';
   const storageLabel =
@@ -58,7 +147,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ open, onOpenChange }
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm animate-in fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md p-6 rounded-3xl bg-[#111622] border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
+        <Dialog.Content className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-lg max-h-[88vh] overflow-y-auto p-6 rounded-3xl bg-[#111622] border border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
           <div className="flex items-center justify-between pb-4 border-b border-slate-800">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
@@ -158,6 +247,96 @@ export const AccountModal: React.FC<AccountModalProps> = ({ open, onOpenChange }
                   <div className="bg-slate-950/60 px-2 py-1 rounded border border-slate-800/50">
                     Rozpočet: <span className="text-emerald-400">{(storageStatus.entityBreakdown.salaryConfigs || 0) + (storageStatus.entityBreakdown.expenseCategories || 0)}</span>
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* API Keys & MCP Access */}
+            <div className="p-3.5 rounded-2xl bg-slate-900/50 border border-slate-800/80 flex flex-col gap-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-200 font-semibold flex items-center gap-1.5">
+                  <Bot className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Externí API & MCP Klíče</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(mcpSnippet);
+                    setCopiedMcp(true);
+                    setTimeout(() => setCopiedMcp(false), 2000);
+                  }}
+                  className="text-[11px] text-cyan-300 hover:text-cyan-200 flex items-center gap-1"
+                >
+                  {copiedMcp ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedMcp ? 'MCP config zkopírován' : 'Kopírovat MCP config'}</span>
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateApiKey} className="flex gap-2">
+                <input
+                  type="text"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  placeholder="Název klíče (např. Claude MCP)"
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-200 placeholder:text-slate-500 text-xs focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="submit"
+                  disabled={isCreatingKey || !newKeyName.trim()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold disabled:opacity-50"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Vytvořit</span>
+                </button>
+              </form>
+
+              {createdToken && (
+                <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col gap-1.5">
+                  <span className="text-[11px] text-emerald-300 font-medium">
+                    Uložte si token — znovu se již nezobrazí:
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 text-[11px] font-mono text-emerald-200 break-all bg-slate-950/70 px-2 py-1 rounded">
+                      {createdToken}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard?.writeText(createdToken);
+                        setCopiedToken(true);
+                        setTimeout(() => setCopiedToken(false), 2000);
+                      }}
+                      className="p-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 shrink-0"
+                    >
+                      {copiedToken ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {apiKeys.length > 0 && (
+                <div className="flex flex-col gap-1.5 max-h-32 overflow-y-auto">
+                  {apiKeys.map((k) => (
+                    <div
+                      key={k.keyId}
+                      className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800/60"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-slate-200 font-medium truncate">{k.name}</div>
+                        <div className="text-[10px] font-mono text-slate-400">
+                          {k.prefix} · {k.scopes.join(', ')}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeApiKey(k.keyId)}
+                        className="p-1 text-slate-500 hover:text-rose-400 rounded"
+                        title="Zneplatnit klíč"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

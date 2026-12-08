@@ -15,12 +15,14 @@ export interface StorageSyncCounts {
   closedPositions: number;
   salaryConfigs: number;
   expenseCategories: number;
+  recommendations: number;
 }
 
 export interface StorageSyncResponse {
   success: boolean;
   userId: string;
   syncedAt?: string;
+  revision?: number;
   counts?: Partial<StorageSyncCounts>;
 }
 
@@ -47,6 +49,7 @@ export class ServerSyncService {
   private static isSyncing = false;
   private static dirty = false;
   private static lastSyncedAt: string | null = null;
+  private static lastKnownRevision: number | null = null;
   private static activeController: AbortController | null = null;
   private static pendingResolvers: Array<(res: StorageSyncResponse | null) => void> = [];
 
@@ -56,6 +59,33 @@ export class ServerSyncService {
 
   public static resetSyncMeta(): void {
     this.lastSyncedAt = null;
+    this.lastKnownRevision = null;
+  }
+
+  public static getLastKnownRevision(): number | null {
+    return this.lastKnownRevision;
+  }
+
+  public static async checkAndPullIfRemoteNewer(): Promise<boolean> {
+    const authState = useAuthStore.getState();
+    if (!authState.isAuthenticated || authState.syncBlocked || this.isSyncing) {
+      return false;
+    }
+    try {
+      const res = await apiFetch('/api/sync/status', { method: 'GET' });
+      if (!res.ok) return false;
+      const status = (await res.json()) as { revision?: number };
+      if (
+        typeof status.revision === 'number' &&
+        (this.lastKnownRevision === null || status.revision > this.lastKnownRevision)
+      ) {
+        const pullRes = await this.pullFromBackend();
+        return pullRes.status === 'restored';
+      }
+      return false;
+    } catch {
+      return false;
+    }
   }
 
   public static cancelPendingPush(): void {
@@ -142,6 +172,7 @@ export class ServerSyncService {
         closedPositions,
         salaryConfigs,
         expenseCategories,
+        recommendations,
       ] = await Promise.all([
         db.profiles.toArray(),
         db.accounts.toArray(),
@@ -154,6 +185,7 @@ export class ServerSyncService {
         db.closedPositions.toArray(),
         db.salaryConfigs.toArray(),
         db.expenseCategories.toArray(),
+        db.recommendations.toArray(),
       ]);
 
       // Verify session has not changed during Dexie read
@@ -184,11 +216,13 @@ export class ServerSyncService {
           closedPositions,
           salaryConfigs,
           expenseCategories,
+          recommendations,
         },
         preferences: {
           displayCurrency,
           activeProfileId,
         },
+        ...(this.lastKnownRevision !== null ? { expectedRevision: this.lastKnownRevision } : {}),
       };
 
       const res = await apiFetch('/api/sync', {
@@ -216,6 +250,9 @@ export class ServerSyncService {
 
       const result: StorageSyncResponse = await res.json();
       this.lastSyncedAt = result.syncedAt || new Date().toISOString();
+      if (typeof result.revision === 'number') {
+        this.lastKnownRevision = result.revision;
+      }
       afterAuth.setSyncState('synced', null);
       afterAuth.fetchStorageStatus().catch(() => {});
       return result;
@@ -296,6 +333,7 @@ export class ServerSyncService {
           db.closedPositions,
           db.salaryConfigs,
           db.expenseCategories,
+          db.recommendations,
         ],
         async () => {
           const tablePairs: Array<[any, any[] | undefined]> = [
@@ -310,6 +348,7 @@ export class ServerSyncService {
             [db.closedPositions, data.closedPositions],
             [db.salaryConfigs, data.salaryConfigs],
             [db.expenseCategories, data.expenseCategories],
+            [db.recommendations, data.recommendations],
           ];
 
           for (const [table, rows] of tablePairs) {
@@ -335,6 +374,9 @@ export class ServerSyncService {
       }
 
       this.lastSyncedAt = body.meta?.syncedAt || new Date().toISOString();
+      if (typeof body.meta?.revision === 'number') {
+        this.lastKnownRevision = body.meta.revision;
+      }
       afterAuth.setSyncState('synced', null);
       return { status: 'restored', syncedAt: this.lastSyncedAt };
     } catch (err: any) {
