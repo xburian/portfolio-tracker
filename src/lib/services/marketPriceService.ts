@@ -1,4 +1,4 @@
-import { CurrencyCode, MarketQuote } from '@/types/portfolio';
+import { CurrencyCode, IntradaySeries, MarketQuote } from '@/types/portfolio';
 import { apiFetch } from '@/lib/services/apiClient';
 
 export class MarketPriceService {
@@ -132,6 +132,63 @@ export class MarketPriceService {
       return rawResults;
     } catch (err) {
       console.warn('API quote fetch failed, using fallback prices:', err);
+      return {};
+    }
+  }
+
+  static async fetchIntradayHistory(
+    symbols: string[],
+    range: '1d' | '5d' = '5d',
+    interval: '5m' | '15m' | '30m' | '1h' = '15m'
+  ): Promise<Record<string, IntradaySeries>> {
+    if (symbols.length === 0) return {};
+
+    const normalizedMap = new Map<string, string[]>();
+    const uniqueNormalized: string[] = [];
+
+    for (const raw of symbols) {
+      const norm = this.normalizeTicker(raw);
+      const list = normalizedMap.get(norm);
+      if (list) {
+        if (!list.includes(raw)) list.push(raw);
+      } else {
+        normalizedMap.set(norm, [raw]);
+        uniqueNormalized.push(norm);
+      }
+    }
+
+    try {
+      const res = await apiFetch(
+        `/api/quotes/history?symbols=${encodeURIComponent(
+          uniqueNormalized.join(',')
+        )}&range=${encodeURIComponent(range)}&interval=${encodeURIComponent(interval)}`
+      );
+      if (!res.ok) {
+        throw new Error(`Failed to fetch intraday history: HTTP ${res.status}`);
+      }
+
+      const json = (await res.json()) as {
+        series?: Record<string, IntradaySeries | null>;
+      };
+      const results: Record<string, IntradaySeries> = {};
+
+      if (json.series) {
+        for (const [normSym, s] of Object.entries(json.series)) {
+          if (s && Array.isArray(s.timestamps) && Array.isArray(s.closes)) {
+            const rawList = normalizedMap.get(normSym) || [normSym];
+            for (const rawSym of rawList) {
+              results[rawSym] = {
+                ...s,
+                symbol: rawSym,
+              };
+            }
+          }
+        }
+      }
+
+      return results;
+    } catch (err) {
+      console.warn('API intraday history fetch failed:', err);
       return {};
     }
   }
