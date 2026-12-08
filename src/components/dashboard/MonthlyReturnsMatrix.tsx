@@ -58,9 +58,9 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
   return (
     <div className="flex flex-col gap-6">
       {/* 5 KPI Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         {/* 1. Best Month */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Nejlepší měsíc</span>
             <Flame className="w-3.5 h-3.5 text-amber-400" />
@@ -76,7 +76,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
         </div>
 
         {/* 2. Worst Month */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Nejhorší měsíc</span>
             <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
@@ -92,7 +92,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
         </div>
 
         {/* 3. Positive Months Win Rate */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Ziskové měsíce</span>
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -108,7 +108,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
         </div>
 
         {/* 4. Average Monthly Return */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Průměrný měsíc</span>
             <Percent className="w-3.5 h-3.5 text-indigo-400" />
@@ -124,7 +124,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
         </div>
 
         {/* 5. Compound CAGR */}
-        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between col-span-2 sm:col-span-1">
+        <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col justify-between col-span-2 sm:col-span-1 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Anualizovaný CAGR</span>
             <Award className="w-3.5 h-3.5 text-cyan-400" />
@@ -182,7 +182,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
                       onMouseLeave={() => setHoveredCell(null)}
                     >
                       <div
-                        className={`py-1.5 px-1 rounded-lg border text-[11px] transition-transform duration-150 hover:scale-105 ${bgClass}`}
+                        className={`py-1.5 px-1 rounded-lg border text-[11px] whitespace-nowrap transition-transform duration-150 hover:scale-105 ${bgClass}`}
                       >
                         {ret > 0 ? `+${ret.toFixed(1)}` : ret.toFixed(1)}%
                       </div>
@@ -190,7 +190,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
                   );
                 })}
                 <td className="py-1 px-2 text-right">
-                  <div className={`py-1.5 px-2 rounded-lg border text-xs font-mono font-bold ${getYtdBg(row.ytdReturnPercent)}`}>
+                  <div className={`py-1.5 px-2 rounded-lg border text-xs font-mono font-bold whitespace-nowrap ${getYtdBg(row.ytdReturnPercent)}`}>
                     {row.ytdReturnPercent > 0 ? `+${row.ytdReturnPercent.toFixed(1)}` : row.ytdReturnPercent.toFixed(1)}%
                   </div>
                 </td>
@@ -220,7 +220,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
             </div>
           </div>
 
-          <div className="flex items-center gap-6 text-xs">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
             <div>
               <span className="text-slate-500 block text-[10px]">ČISTÝ ZISK</span>
               <span className={`font-mono font-bold ${hoveredCell.profitTarget >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -257,7 +257,7 @@ export const MonthlyReturnsMatrix: React.FC<MonthlyReturnsMatrixProps> = ({ valu
       <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-900/30 p-3 rounded-lg border border-slate-800/60">
         <Info className="w-4 h-4 text-slate-400 shrink-0" />
         <span>
-          Měsíční výnosy jsou váženy kapitálovými vklady podle metodiky Modified Dietz. Roční YTD hodnota využívá standardní geometrické propojování řady měsíců: $\prod (1 + r_m) - 1$.
+          Měsíční výnosy jsou váženy kapitálovými vklady podle metodiky Modified Dietz. Roční YTD hodnota využívá standardní geometrické propojování řady měsíců: ∏(1 + rₘ) − 1.
         </span>
       </div>
     </div>

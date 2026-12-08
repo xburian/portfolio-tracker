@@ -98,15 +98,15 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
   return (
     <div className="flex flex-col gap-6">
       {/* Top Controls: Year & Exchange Rate Method */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+      <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 shrink-0">
             <Scale className="w-5 h-5" />
           </div>
-          <div>
-            <h4 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+          <div className="min-w-0">
+            <h4 className="text-sm font-bold text-slate-100 flex flex-wrap items-center gap-2">
               <span>Daňové přiznání FO — Rok {selectedYear}</span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/20">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 whitespace-nowrap">
                 § 4, § 8, § 10 ZDP
               </span>
             </h4>
@@ -204,43 +204,43 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
       )}
 
       {/* Sub-navigation Tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800 w-fit text-xs font-medium">
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800 w-full sm:w-fit max-w-full overflow-x-auto text-xs font-medium">
         <button
           type="button"
           onClick={() => setActiveSubTab('overview')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg whitespace-nowrap shrink-0 transition-all ${
             activeSubTab === 'overview'
               ? 'bg-indigo-600 text-white font-semibold shadow-sm'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <Building2 className="w-4 h-4" />
+          <Building2 className="w-4 h-4 shrink-0" />
           <span>Přehled & Brokeři</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('optimizer')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg whitespace-nowrap shrink-0 transition-all ${
             activeSubTab === 'optimizer'
               ? 'bg-indigo-600 text-white font-semibold shadow-sm'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <Sparkles className="w-4 h-4 text-emerald-400" />
+          <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>Tax-Loss Harvesting (Zgrupováno dle tickeru)</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('transactions')}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-lg whitespace-nowrap shrink-0 transition-all ${
             activeSubTab === 'transactions'
               ? 'bg-indigo-600 text-white font-semibold shadow-sm'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <FileText className="w-4 h-4" />
+          <FileText className="w-4 h-4 shrink-0" />
           <span>Položkový rozpis prodejů ({report.salesItems.length})</span>
         </button>
       </div>
@@ -262,8 +262,8 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-mono">
-              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 text-xs font-mono">
+              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/70 min-w-0 overflow-hidden">
                 <span className="text-[10px] uppercase font-sans text-slate-400 block mb-1">
                   Celkové hrubé příjmy (Tržby):
                 </span>
@@ -275,7 +275,7 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
+              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/70 min-w-0 overflow-hidden">
                 <span className="text-[10px] uppercase font-sans text-slate-400 block mb-1">
                   Nákupní cena dle FIFO:
                 </span>
@@ -287,7 +287,7 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
                 </span>
               </div>
 
-              <div className={`p-3.5 rounded-xl border ${
+              <div className={`p-3.5 rounded-xl border min-w-0 overflow-hidden ${
                 totalNetResultCZK < 0
                   ? 'bg-rose-950/30 border-rose-500/40'
                   : totalNetResultCZK > 0
@@ -309,7 +309,7 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
+              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/70 min-w-0 overflow-hidden">
                 <span className="text-[10px] uppercase font-sans text-slate-400 block mb-1">
                   Dílčí základ daně (§ 10 ZDP):
                 </span>
@@ -365,7 +365,7 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-slate-400 font-mono">
               <span>
                 Neosvobozené prodeje: <strong className="text-slate-200">{nonExemptSales.toLocaleString('cs-CZ')} Kč</strong> z 100 000 Kč
               </span>
@@ -413,7 +413,7 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
                 </p>
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-mono text-slate-300">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono text-slate-300">
                 <div>
                   <span className="text-slate-500 block text-[10px]">HRUBÉ DIVIDENDY:</span>
                   <span className="font-bold">{report.dividends.totalGrossForeignDividendsCZK.toLocaleString('cs-CZ')} Kč</span>
@@ -527,7 +527,7 @@ export const CzechTaxAssistantView: React.FC<CzechTaxAssistantViewProps> = ({ on
               </p>
             </div>
 
-            <div className="flex items-center gap-4 text-xs font-mono text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono text-slate-300">
               <div>
                 <span className="text-slate-500 block text-[10px]">HRUBÉ PŘÍJMY:</span>
                 <span className="font-bold">{totalSalesCZK.toLocaleString('cs-CZ')} Kč</span>

@@ -198,7 +198,7 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
           </div>
 
           {/* Horizon selector buttons */}
-          <div className="flex items-center gap-1 sm:gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
             {[1, 3, 5, 10, 20, 30].map((yr) => (
               <button
                 key={yr}
@@ -221,7 +221,7 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
             <Zap className="w-3.5 h-3.5 text-amber-400" />
             <span>Rychlé makro scénáře:</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => applyScenario(6.0, 'Konzervativní')}
               className={`px-3 py-1 rounded-lg border text-xs font-medium transition-all ${
@@ -256,7 +256,7 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
         </div>
 
         {/* Sliders Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2 border-t border-slate-800/60">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 border-t border-slate-800/60">
           {/* 1. Očekávaný roční výnos (CAGR) */}
           <div className="flex flex-col gap-2">
             <div className="flex justify-between text-xs">
@@ -338,7 +338,7 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
         {/* 4. Rozdělení úspor: Investice (Akcie & ETF) vs. Spořící účet (Spořák) */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Landmark className="w-4 h-4 text-sky-400" />
               <span className="text-xs font-semibold text-slate-200">
                 Rozdělení úspor: Investice do akcií vs. Spořící účet (s nižším úrokem)
@@ -413,7 +413,7 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="number"
                   min="0"
@@ -489,7 +489,7 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
         {/* 5. Rozptyl zhodnocení na trajektorii bohatství (Volatilita & pásmo nejistoty) */}
         <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col gap-3">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Sparkles className="w-4 h-4 text-indigo-400" />
               <span className="text-xs font-semibold text-slate-200">
                 Pásmo rozptylu na trajektorii bohatství (Volatilita zhodnocení akcií):
@@ -517,11 +517,11 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
                 onChange={(e) => setDispersionPct(parseFloat(e.target.value))}
                 className="w-full accent-indigo-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
               />
-              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+              <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-[10px] text-slate-500 font-mono">
                 <span>0 % (pouze průměr)</span>
-                <span>±3 % (mírná)</span>
+                <span className="hidden sm:inline">±3 % (mírná)</span>
                 <span className="text-indigo-400 font-bold">±5 % (výchozí)</span>
-                <span>±8 % (střední)</span>
+                <span className="hidden sm:inline">±8 % (střední)</span>
                 <span>±12 % (vysoká)</span>
               </div>
             </div>
@@ -557,42 +557,42 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
 
         {/* Projection KPI summary row */}
         {finalPoint && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-800/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-4 border-t border-slate-800/80">
             {/* 1. Celkový odhad majetku */}
-            <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80">
+            <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 min-w-0 overflow-hidden">
               <span className="text-[11px] text-slate-400 font-mono">
                 Celkový majetek za {horizonYears} {horizonYears === 1 ? 'rok' : horizonYears < 5 ? 'roky' : 'let'}
               </span>
-              <MoneyDisplay amount={finalPoint.nominalValue} className="text-xl sm:text-2xl font-bold text-white block mt-1" />
+              <MoneyDisplay amount={finalPoint.nominalValue} className="text-xl xl:text-2xl font-bold text-white block mt-1" />
               <div className="text-[10px] text-slate-400 font-mono mt-1">
                 Kupní síla (po inflaci): <MoneyDisplay amount={finalPoint.realValue} className="text-slate-300 font-semibold" />
               </div>
             </div>
 
             {/* 2. Investice (Akcie & ETF) */}
-            <div className="p-4 rounded-xl bg-slate-900/60 border border-emerald-500/30">
-              <div className="flex items-center justify-between text-[11px] font-mono mb-1">
+            <div className="p-4 rounded-xl bg-slate-900/60 border border-emerald-500/30 min-w-0 overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono mb-1">
                 <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                   <span>Akcie & ETF ({stockAllocationPct}%)</span>
                 </span>
                 <span className="text-slate-400">
                   {((finalPoint.stocksValue / (finalPoint.nominalValue || 1)) * 100).toFixed(0)} % majetku
                 </span>
               </div>
-              <MoneyDisplay amount={finalPoint.stocksValue} className="text-xl sm:text-2xl font-bold text-emerald-400 block" />
-              <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono mt-1 pt-1 border-t border-slate-800">
+              <MoneyDisplay amount={finalPoint.stocksValue} className="text-xl xl:text-2xl font-bold text-emerald-400 block" />
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 font-mono mt-1 pt-1 border-t border-slate-800">
                 <span>Vklad: <MoneyDisplay amount={finalPoint.stocksPrincipalInvested} /></span>
                 <span className="text-emerald-300 font-semibold">Zisk: +<MoneyDisplay amount={finalPoint.stocksCompoundGain} /></span>
               </div>
             </div>
 
             {/* 3. Spořící účet (Spořák) */}
-            <div className="p-4 rounded-xl bg-slate-900/60 border border-sky-500/30 flex flex-col justify-between">
+            <div className="p-4 rounded-xl bg-slate-900/60 border border-sky-500/30 flex flex-col justify-between min-w-0 overflow-hidden">
               <div>
-                <div className="flex items-center justify-between text-[11px] font-mono mb-1">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono mb-1">
                   <span className="text-sky-400 font-semibold flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-sky-400" />
+                    <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0" />
                     <span>Spořící účet ({100 - stockAllocationPct}%)</span>
                   </span>
                   {maxSavingsCap > 0 && finalPoint.savingsValue >= maxSavingsCap ? (
@@ -605,16 +605,16 @@ export const ProjectionSimulator: React.FC<ProjectionSimulatorProps> = ({ valuat
                     </span>
                   )}
                 </div>
-                <MoneyDisplay amount={finalPoint.savingsValue} className="text-xl sm:text-2xl font-bold text-sky-400 block" />
+                <MoneyDisplay amount={finalPoint.savingsValue} className="text-xl xl:text-2xl font-bold text-sky-400 block" />
               </div>
 
               <div>
-                <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono mt-1 pt-1 border-t border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 font-mono mt-1 pt-1 border-t border-slate-800">
                   <span>Vklad: <MoneyDisplay amount={finalPoint.savingsPrincipalInvested} /></span>
                   <span className="text-sky-300 font-semibold">Úrok: +<MoneyDisplay amount={finalPoint.savingsInterestGain} /></span>
                 </div>
                 {finalPoint.savingsSpilloverToStocks !== undefined && finalPoint.savingsSpilloverToStocks > 0 && (
-                  <div className="flex items-center justify-between text-[10px] text-amber-300 font-mono mt-1 pt-1 border-t border-slate-800/60">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-amber-300 font-mono mt-1 pt-1 border-t border-slate-800/60">
                     <span className="flex items-center gap-1">
                       <TrendingUp className="w-3 h-3 text-amber-400" />
                       <span>Přelito do akcií:</span>

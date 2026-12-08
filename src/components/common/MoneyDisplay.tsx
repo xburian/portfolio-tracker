@@ -45,14 +45,14 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
   if (privacyMode) {
     const symbol = activeCurrency === 'CZK' ? 'Kč' : activeCurrency === 'EUR' ? '€' : '$';
     return (
-      <span className={`font-mono text-slate-400 select-none tracking-wider ${className}`}>
+      <span className={`font-mono tabular-nums whitespace-nowrap text-slate-400 select-none tracking-wider ${className}`}>
         {sign}•••••• {symbol}
       </span>
     );
   }
 
   return (
-    <span className={`font-mono whitespace-nowrap tracking-tight ${className}`}>
+    <span className={`font-mono tabular-nums whitespace-nowrap tracking-tight ${className}`}>
       {sign ? `${sign} ` : ''}{formatted}
     </span>
   );

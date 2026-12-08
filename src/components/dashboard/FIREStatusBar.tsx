@@ -58,13 +58,13 @@ export const FIREStatusBar: React.FC<FIREStatusBarProps> = ({ onOpenRebalancer }
   const expenseCoveredPct = Math.min(100, Math.round((currentPassiveMonthlyCZK / totalExp) * 1000) / 10);
 
   return (
-    <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900/90 via-slate-900/80 to-indigo-950/40 border border-slate-800/80 backdrop-blur-md shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+    <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900/90 via-slate-900/80 to-indigo-950/40 border border-slate-800/80 backdrop-blur-md shadow-lg flex flex-col 2xl:flex-row items-start 2xl:items-center justify-between gap-4 overflow-hidden">
       {/* 1. Left side: FIRE Status Badge & Progress */}
-      <div className="flex items-start sm:items-center gap-3.5">
+      <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
         <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-rose-500/20 to-amber-500/20 text-rose-400 border border-rose-500/30 shrink-0">
           <Flame className="w-5 h-5" />
         </div>
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-white tracking-tight">Index finanční svobody (FIRE)</span>
             <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/30 text-[10px] font-mono font-bold">
@@ -82,17 +82,17 @@ export const FIREStatusBar: React.FC<FIREStatusBarProps> = ({ onOpenRebalancer }
       </div>
 
       {/* 2. Middle & Right: Key KPI pills & Action */}
-      <div className="flex flex-wrap items-center gap-3 sm:gap-4 shrink-0 w-full lg:w-auto justify-between lg:justify-end border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-800/60">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full 2xl:w-auto justify-start 2xl:justify-end border-t 2xl:border-t-0 pt-3 2xl:pt-0 border-slate-800/60">
         {/* Runway */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs font-mono">
-          <Clock className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs font-mono whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           <span className="text-slate-400">Polštář:</span>
           <strong className="text-white">{fire.liquidRunway.essentialRunwayMonths} měs. nutných výdajů</strong>
         </div>
 
         {/* Cíl Standard FIRE datum */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs font-mono">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs font-mono whitespace-nowrap">
+          <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
           <span className="text-slate-400">Plný FIRE:</span>
           <strong className="text-rose-400">{fire.tiers.standard.yearsToFIRE} let ({fire.tiers.standard.fireDate})</strong>
         </div>
@@ -101,7 +101,7 @@ export const FIREStatusBar: React.FC<FIREStatusBarProps> = ({ onOpenRebalancer }
         {onOpenRebalancer && (
           <button
             onClick={onOpenRebalancer}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/40 text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/40 text-xs font-bold transition-all hover:scale-105 active:scale-95 shadow-sm whitespace-nowrap"
             title="Dorovnání vah z nového vkladu bez daní a bez prodeje aktiv"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -112,7 +112,7 @@ export const FIREStatusBar: React.FC<FIREStatusBarProps> = ({ onOpenRebalancer }
         {/* 1-click jump button to FIRE Hub */}
         <button
           onClick={() => setActiveTab('projection')}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition-all hover:scale-105 active:scale-95"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
         >
           <span>FIRE Hub</span>
           <ArrowRight className="w-3.5 h-3.5" />

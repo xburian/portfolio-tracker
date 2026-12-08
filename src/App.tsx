@@ -171,7 +171,7 @@ export const App: React.FC = () => {
           onOpenImport={() => setImportOpen(true)}
         />
 
-        <main className="flex-1 max-w-[1720px] 2xl:max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-6">
+        <main className="flex-1 min-w-0 max-w-[1720px] 2xl:max-w-[1920px] w-full mx-auto px-4 sm:px-6 lg:px-6 xl:px-8 2xl:px-10 py-6">
           {/* Blocking Pull Error Banner (prevents empty overwrite of Redis data) */}
           {(pullError || syncBlocked) && (
             <div
@@ -308,19 +308,19 @@ export const App: React.FC = () => {
             </div>
           ) : (
             /* Active Tabs */
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6 min-w-0">
               {activeTab === 'dashboard' && (
                 <>
                   <MetricDeck summary={summary} onOpenCashManager={() => setCashModalOpen(true)} />
                   <FIREStatusBar onOpenRebalancer={() => setRebalancerOpen(true)} />
                   <DailyChangeDeck />
                   <PerformanceMetricsCard valuations={valuations} />
-                  <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    <div className="lg:col-span-2 xl:col-span-3 flex flex-col gap-4 min-w-0">
+                  <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
+                    <div className="xl:col-span-3 flex flex-col gap-4 min-w-0">
                       <QuickFilterBar onOpenCashManager={() => setCashModalOpen(true)} />
                       <HoldingsTable valuations={valuations} />
                     </div>
-                    <div className="lg:col-span-1 xl:col-span-1 min-w-0">
+                    <div className="xl:col-span-1 min-w-0">
                       <DonutAllocation valuations={valuations} />
                     </div>
                   </div>
@@ -328,7 +328,7 @@ export const App: React.FC = () => {
               )}
 
               {activeTab === 'holdings' && (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-4 min-w-0">
                   <QuickFilterBar onOpenCashManager={() => setCashModalOpen(true)} />
                   <HoldingsTable valuations={valuations} />
                 </div>
