@@ -102,6 +102,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const refreshLivePrices = usePortfolioStore((s) => s.refreshLivePrices);
   const compactDatabase = usePortfolioStore((s) => s.compactDatabase);
   const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
+  const loadTestData = usePortfolioStore((s) => s.loadTestData);
   const clearAllData = usePortfolioStore((s) => s.clearAllData);
 
   const user = useAuthStore((s) => s.user);
@@ -477,6 +478,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
                       <span>Načíst lokální demo výpisy</span>
+                    </DropdownMenu.Item>
+                  )}
+
+                  {(!isPersistentRedis || !sampleFilesAvailable) && (
+                    <DropdownMenu.Item
+                      onClick={async () => {
+                        if (
+                          holdingsCount === 0 ||
+                          confirm('Nahradit data aktivního profilu sadou testovacích dat?')
+                        ) {
+                          const res = await loadTestData();
+                          setServiceMsg(
+                            `Vytvořena testovací data (${res.holdingsCount} pozic, ${res.accountsCount} účty)`
+                          );
+                          setTimeout(() => setServiceMsg(null), 4000);
+                        }
+                      }}
+                      className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/30 cursor-pointer outline-none"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Vytvořit testovací data</span>
                     </DropdownMenu.Item>
                   )}
 

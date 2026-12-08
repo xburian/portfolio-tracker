@@ -89,6 +89,7 @@ export const App: React.FC = () => {
   const lastSyncError = useAuthStore((s) => s.lastSyncError);
   const syncBlocked = useAuthStore((s) => s.syncBlocked);
   const sampleFilesAvailable = useAuthStore((s) => s.sampleFilesAvailable);
+  const storageStatus = useAuthStore((s) => s.storageStatus);
   const initAuth = useAuthStore((s) => s.initAuth);
 
   const isLoading = usePortfolioStore((s) => s.isLoading);
@@ -96,6 +97,7 @@ export const App: React.FC = () => {
   const getValuations = usePortfolioStore((s) => s.getValuations);
   const getSummary = usePortfolioStore((s) => s.getSummary);
   const resetAndReloadSampleFiles = usePortfolioStore((s) => s.resetAndReloadSampleFiles);
+  const loadTestData = usePortfolioStore((s) => s.loadTestData);
 
   const displayCurrency = useCurrencyStore((s) => s.displayCurrency);
   useCurrencyStore((s) => s.rates);
@@ -278,6 +280,28 @@ export const App: React.FC = () => {
                   >
                     <RotateCcw className={`w-4 h-4 text-indigo-400 ${isDemoLoading ? 'animate-spin' : ''}`} />
                     <span>{isDemoLoading ? 'Načítám...' : 'Načíst ukázkové výpisy'}</span>
+                  </button>
+                )}
+
+                {(!sampleFilesAvailable ||
+                  (storageStatus?.type !== 'upstash' && storageStatus?.type !== 'redis')) && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsDemoLoading(true);
+                      try {
+                        await loadTestData();
+                      } catch (e) {
+                        console.error(e);
+                      } finally {
+                        setIsDemoLoading(false);
+                      }
+                    }}
+                    disabled={isDemoLoading}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-semibold text-sm transition-all hover:scale-105 active:scale-95"
+                  >
+                    <Sparkles className={`w-4 h-4 text-emerald-400 ${isDemoLoading ? 'animate-spin' : ''}`} />
+                    <span>{isDemoLoading ? 'Generuji...' : 'Vytvořit testovací data'}</span>
                   </button>
                 )}
               </div>
