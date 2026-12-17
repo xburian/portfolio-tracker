@@ -62,6 +62,72 @@ let inFlightInitAuth: Promise<void> | null = null;
 let inFlightRefreshTokens: Promise<boolean> | null = null;
 let authChannel: BroadcastChannel | null = null;
 
+/** Safely parses a fetch Response body as a plain JSON object without throwing on HTML/text errors. */
+export async function parseAuthJsonResponse(res: Response): Promise<Record<string, any> | null> {
+  try {
+    const parsed = JSON.parse(await res.text());
+    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, any>;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Resolves a user-facing auth error message, falling back cleanly when the server returns non-JSON (e.g., HTTP 500 HTML). */
+export function resolveAuthErrorMessage(
+  res: Response,
+  data: Record<string, any> | null,
+  fallbackMessage: string
+): string {
+  if (typeof data?.error === 'string' && data.error.trim().length > 0) {
+    return data.error;
+  }
+  if (res.status >= 500) {
+    return `Chyba serveru (HTTP ${res.status}). Zkuste to prosím znovu později.`;
+  }
+  return fallbackMessage;
+}
+
+async function completeAuthRequest(
+  res: Response,
+  fallbackError: string,
+  set: (partial: Partial<AuthState> | ((state: AuthState) => Partial<AuthState>)) => void,
+  get: () => AuthState
+): Promise<boolean> {
+  const data = await parseAuthJsonResponse(res);
+  if (!res.ok) {
+    set({
+      error: resolveAuthErrorMessage(res, data, fallbackError),
+      isSubmitting: false,
+    });
+    return false;
+  }
+
+  if (!data?.user || !data.accessToken) {
+    set({ error: 'Server vrátil neplatnou odpověď.', isSubmitting: false });
+    return false;
+  }
+
+  setDbAuthWriteAllowed(true);
+  set((s) => ({
+    user: data.user,
+    accessToken: data.accessToken,
+    isAuthenticated: true,
+    isAuthInitialized: true,
+    isSubmitting: false,
+    syncBlocked: false,
+    syncStatus: 'idle',
+    lastSyncError: null,
+    error: null,
+    authSessionEpoch: s.authSessionEpoch + 1,
+  }));
+
+  await get().fetchStorageStatus();
+  return true;
+}
+
 async function wipeClientSessionData(): Promise<void> {
   setDbAuthWriteAllowed(false);
 
@@ -210,28 +276,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        set({ error: data.error || 'Přihlášení se nezdařilo', isSubmitting: false });
-        return false;
-      }
-
-      setDbAuthWriteAllowed(true);
-      set((s) => ({
-        user: data.user,
-        accessToken: data.accessToken,
-        isAuthenticated: true,
-        isAuthInitialized: true,
-        isSubmitting: false,
-        syncBlocked: false,
-        syncStatus: 'idle',
-        lastSyncError: null,
-        error: null,
-        authSessionEpoch: s.authSessionEpoch + 1,
-      }));
-
-      await get().fetchStorageStatus();
-      return true;
+      return await completeAuthRequest(res, 'Přihlášení se nezdařilo', set, get);
     } catch (err: any) {
       set({
         error: err?.message || 'Chyba připojení k serveru',
@@ -250,28 +295,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         body: JSON.stringify({ email, password, name }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        set({ error: data.error || 'Registrace se nezdařila', isSubmitting: false });
-        return false;
-      }
-
-      setDbAuthWriteAllowed(true);
-      set((s) => ({
-        user: data.user,
-        accessToken: data.accessToken,
-        isAuthenticated: true,
-        isAuthInitialized: true,
-        isSubmitting: false,
-        syncBlocked: false,
-        syncStatus: 'idle',
-        lastSyncError: null,
-        error: null,
-        authSessionEpoch: s.authSessionEpoch + 1,
-      }));
-
-      await get().fetchStorageStatus();
-      return true;
+      return await completeAuthRequest(res, 'Registrace se nezdařila', set, get);
     } catch (err: any) {
       set({
         error: err?.message || 'Chyba připojení k serveru',
@@ -289,28 +313,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         headers: { 'Content-Type': 'application/json' },
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        set({ error: data.error || 'Demo přihlášení se nezdařilo', isSubmitting: false });
-        return false;
-      }
-
-      setDbAuthWriteAllowed(true);
-      set((s) => ({
-        user: data.user,
-        accessToken: data.accessToken,
-        isAuthenticated: true,
-        isAuthInitialized: true,
-        isSubmitting: false,
-        syncBlocked: false,
-        syncStatus: 'idle',
-        lastSyncError: null,
-        error: null,
-        authSessionEpoch: s.authSessionEpoch + 1,
-      }));
-
-      await get().fetchStorageStatus();
-      return true;
+      return await completeAuthRequest(res, 'Demo přihlášení se nezdařilo', set, get);
     } catch (err: any) {
       set({
         error: err?.message || 'Chyba připojení k serveru',
@@ -344,7 +347,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           return false;
         }
 
-        const data = await res.json();
+        const data = await parseAuthJsonResponse(res);
+        if (!data?.user || !data.accessToken) {
+          return false;
+        }
+
         setDbAuthWriteAllowed(true);
         set({
           user: data.user,

@@ -1,5 +1,5 @@
-import { CurrencyCode, IntradaySeries, MarketQuote } from '@/types/portfolio';
-import { apiFetch } from '@/lib/services/apiClient';
+import type { CurrencyCode, IntradaySeries, MarketQuote } from '../../types/portfolio.js';
+import { apiFetch } from './apiClient.js';
 
 export class MarketPriceService {
   // Suffix mapping for Yahoo Finance

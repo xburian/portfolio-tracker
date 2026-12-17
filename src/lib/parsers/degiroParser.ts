@@ -1,8 +1,8 @@
 import * as XLSX from 'xlsx';
-import { AssetClass, BrokerId, CurrencyCode, ClosedPosition } from '@/types/portfolio';
-import { FileSnapshot, IBrokerAdapter, IngestionResult } from '@/types/broker';
-import { MarketPriceService } from '@/lib/services/marketPriceService';
-import { CurrencyService } from '@/lib/services/currencyService';
+import type { AssetClass, BrokerId, CurrencyCode, ClosedPosition } from '../../types/portfolio.js';
+import type { FileSnapshot, IBrokerAdapter, IngestionResult } from '../../types/broker.js';
+import { MarketPriceService } from '../services/marketPriceService.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 export class DegiroAdapter implements IBrokerAdapter {
   readonly id: BrokerId = 'DEGIRO';

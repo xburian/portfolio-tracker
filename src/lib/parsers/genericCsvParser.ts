@@ -1,5 +1,5 @@
-import { BrokerId, CurrencyCode } from '@/types/portfolio';
-import { FileSnapshot, IBrokerAdapter, IngestionResult } from '@/types/broker';
+import type { BrokerId, CurrencyCode } from '../../types/portfolio.js';
+import type { FileSnapshot, IBrokerAdapter, IngestionResult } from '../../types/broker.js';
 
 export class GenericCsvAdapter implements IBrokerAdapter {
   readonly id: BrokerId = 'GENERIC_CSV';

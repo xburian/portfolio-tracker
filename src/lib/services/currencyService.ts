@@ -1,6 +1,6 @@
-import { CurrencyCode } from '@/types/portfolio';
-import { db, isDbAuthWriteAllowed } from '@/lib/db';
-import { apiFetch } from '@/lib/services/apiClient';
+import type { CurrencyCode } from '../../types/portfolio.js';
+import { db, isDbAuthWriteAllowed } from '../db/index.js';
+import { apiFetch } from './apiClient.js';
 
 const DEFAULT_RATES: Record<string, number> = {
   EUR: 1.0,

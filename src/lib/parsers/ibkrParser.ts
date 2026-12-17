@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
-import { BrokerId, CurrencyCode, AssetClass } from '@/types/portfolio';
-import { FileSnapshot, IBrokerAdapter, IngestionResult } from '@/types/broker';
+import type { BrokerId, CurrencyCode, AssetClass } from '../../types/portfolio.js';
+import type { FileSnapshot, IBrokerAdapter, IngestionResult } from '../../types/broker.js';
 
 export class IbkrAdapter implements IBrokerAdapter {
   readonly id: BrokerId = 'IBKR';
