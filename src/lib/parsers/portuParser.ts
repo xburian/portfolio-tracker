@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
-import { BrokerId, CurrencyCode } from '@/types/portfolio';
-import { FileSnapshot, IBrokerAdapter, IngestionResult } from '@/types/broker';
+import type { BrokerId, CurrencyCode } from '../../types/portfolio.js';
+import type { FileSnapshot, IBrokerAdapter, IngestionResult } from '../../types/broker.js';
 
 export class PortuAdapter implements IBrokerAdapter {
   readonly id: BrokerId = 'PORTU';
@@ -125,7 +125,7 @@ export class PortuAdapter implements IBrokerAdapter {
         base64 = btoa(binary);
       }
 
-      const { apiFetch } = await import('@/lib/services/apiClient');
+      const { apiFetch } = await import('../services/apiClient.js');
       const res = await apiFetch('/api/parse-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

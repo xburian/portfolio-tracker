@@ -1,9 +1,9 @@
 import * as XLSX from 'xlsx';
-import { AssetClass, BrokerId, CurrencyCode, CashLedgerTransaction, ClosedPosition } from '@/types/portfolio';
-import { FileSnapshot, IBrokerAdapter, IngestionResult } from '@/types/broker';
-import { DividendTransaction } from '@/types/dividend';
-import { MarketPriceService } from '@/lib/services/marketPriceService';
-import { CurrencyService } from '@/lib/services/currencyService';
+import type { AssetClass, BrokerId, CurrencyCode, CashLedgerTransaction, ClosedPosition } from '../../types/portfolio.js';
+import type { FileSnapshot, IBrokerAdapter, IngestionResult } from '../../types/broker.js';
+import type { DividendTransaction } from '../../types/dividend.js';
+import { MarketPriceService } from '../services/marketPriceService.js';
+import { CurrencyService } from '../services/currencyService.js';
 
 export class XtbAdapter implements IBrokerAdapter {
   readonly id: BrokerId = 'XTB';

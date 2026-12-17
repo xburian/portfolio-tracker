@@ -1,10 +1,10 @@
-import { BrokerId } from '@/types/portfolio';
-import { FileSnapshot, IBrokerAdapter, IngestionResult } from '@/types/broker';
-import { XtbAdapter } from './xtbParser';
-import { DegiroAdapter } from './degiroParser';
-import { IbkrAdapter } from './ibkrParser';
-import { PortuAdapter } from './portuParser';
-import { GenericCsvAdapter } from './genericCsvParser';
+import type { BrokerId } from '../../types/portfolio.js';
+import type { FileSnapshot, IBrokerAdapter, IngestionResult } from '../../types/broker.js';
+import { XtbAdapter } from './xtbParser.js';
+import { DegiroAdapter } from './degiroParser.js';
+import { IbkrAdapter } from './ibkrParser.js';
+import { PortuAdapter } from './portuParser.js';
+import { GenericCsvAdapter } from './genericCsvParser.js';
 
 export class BrokerAdapterRegistry {
   private adapters: Map<BrokerId, IBrokerAdapter> = new Map();

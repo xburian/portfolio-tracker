@@ -1,5 +1,5 @@
 import Dexie, { type DBCore, type EntityTable } from 'dexie';
-import {
+import type {
   Profile,
   Account,
   Holding,
@@ -8,10 +8,10 @@ import {
   AutoTagRule,
   CashLedgerTransaction,
   ClosedPosition,
-} from '@/types/portfolio';
-import { DividendTransaction } from '@/types/dividend';
-import { SalaryConfig, ExpenseCategory } from '@/types/budget';
-import { AnalystRecommendation } from '@/types/recommendation';
+} from '../../types/portfolio.js';
+import type { DividendTransaction } from '../../types/dividend.js';
+import type { SalaryConfig, ExpenseCategory } from '../../types/budget.js';
+import type { AnalystRecommendation } from '../../types/recommendation.js';
 
 export interface StoredExchangeRate {
   pair: string;
