@@ -13,21 +13,21 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          bun-version: latest
+          node-version: 22
 
       - name: Install dependencies
-        run: bun install
+        run: npm install --no-audit --no-fund
 
       - name: Run TypeScript typecheck
-        run: bun run typecheck
+        run: npm run typecheck
 
       - name: Run unit tests
-        run: NODE_ENV=test bun run test
+        run: NODE_ENV=test npm test
 
       - name: Build frontend
-        run: bun run build
+        run: npm run build

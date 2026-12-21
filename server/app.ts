@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import {
   initStorage,
@@ -55,6 +56,7 @@ const syncPayloadSchema = z.object({
 });
 
 const MAX_SYNC_BYTES = 2 * 1024 * 1024; // 2 MB
+const EPHEMERAL_DEMO_PASSWORD = randomBytes(24).toString('base64url');
 const MAX_PDF_BODY_BYTES = Math.floor(4.2 * 1024 * 1024); // ~3 MB decoded PDF
 const MAX_PDF_DECODED_BYTES = 3 * 1024 * 1024;
 const MAX_AUTH_BODY_BYTES = 64 * 1024;
@@ -433,6 +435,7 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
     }
 
     if (pathname === '/api/auth/demo' && req.method === 'POST') {
+      await enforceRateLimit(storage, `demo:${ip}`, 15, 900);
       const storageStatus = await storage.getStatus();
       if (storageStatus.type !== 'memory') {
         return jsonResponse(
@@ -443,7 +446,7 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       }
 
       const demoEmail = 'demo@local.dev';
-      const demoPass = 'DemoLocalPass123!';
+      const demoPass = EPHEMERAL_DEMO_PASSWORD;
       const meta = { userAgent: req.headers.get('User-Agent') || undefined, ip };
 
       let result;
@@ -942,11 +945,14 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       if (!isSampleFilesEnabled()) {
         return jsonResponse(req, { files: [], available: false });
       }
-      const sampleDir = join(process.cwd(), 'sample_data');
+      const sampleDir = resolve(process.cwd(), 'sample_data');
       const files: Array<{ name: string; base64: string; size: number }> = [];
       for (const f of readdirSync(sampleDir)) {
         if (f.endsWith('.xlsx') || f.endsWith('.csv')) {
-          const fullPath = join(sampleDir, f);
+          const fullPath = resolve(sampleDir, f);
+          if (!fullPath.startsWith(sampleDir + sep)) continue;
+          const stat = lstatSync(fullPath);
+          if (!stat.isFile() || stat.isSymbolicLink()) continue;
           const buf = readFileSync(fullPath);
           files.push({
             name: f,
@@ -964,8 +970,12 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
       if (typeof body.base64 !== 'string' || body.base64.length === 0) {
         return jsonResponse(req, { error: 'Missing base64 data' }, 400);
       }
+      const normalizedBase64 = body.base64.replace(/\s+/g, '');
+      if (!/^[A-Za-z0-9+/]+=*$/.test(normalizedBase64)) {
+        return jsonResponse(req, { error: 'Invalid base64 encoding' }, 400);
+      }
 
-      const buf = Buffer.from(body.base64, 'base64');
+      const buf = Buffer.from(normalizedBase64, 'base64');
       if (buf.byteLength === 0 || buf.byteLength > MAX_PDF_DECODED_BYTES) {
         return jsonResponse(req, { error: 'PDF payload size out of bounds (max 3 MB)' }, 413);
       }
@@ -973,9 +983,13 @@ export async function handleApiRequest(req: Request, deps?: ApiDeps): Promise<Re
         return jsonResponse(req, { error: 'Invalid PDF header' }, 400);
       }
 
-      const { extractText } = await import('unpdf');
-      const result = await extractText(new Uint8Array(buf), { mergePages: true });
-      return jsonResponse(req, { text: result.text, pages: result.totalPages });
+      try {
+        const { extractText } = await import('unpdf');
+        const result = await extractText(new Uint8Array(buf), { mergePages: true });
+        return jsonResponse(req, { text: result.text, pages: result.totalPages });
+      } catch {
+        return jsonResponse(req, { error: 'Failed to parse PDF document' }, 400);
+      }
     }
 
     return jsonResponse(req, { error: 'Not found' }, 404);

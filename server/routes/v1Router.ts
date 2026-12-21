@@ -138,6 +138,10 @@ export async function handleV1Request(
     let mode: ImportMode = 'replace_account';
 
     if (contentType.includes('multipart/form-data')) {
+      const contentLengthHeader = Number(req.headers.get('Content-Length') || '0');
+      if (Number.isFinite(contentLengthHeader) && contentLengthHeader > MAX_STATEMENT_FILE_BYTES + 1024 * 1024) {
+        return helpers.jsonResponse(req, { error: 'File too large (max 10 MB)' }, 413);
+      }
       const form = await req.formData();
       const file = form.get('file');
       if (!file || !(file instanceof File)) {

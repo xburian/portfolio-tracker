@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Mail, User as UserIcon, PieChart, ShieldCheck, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
+import { Lock, Mail, User as UserIcon, PieChart, ShieldCheck, AlertCircle, ArrowRight, Sparkles, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '@/lib/stores/useAuthStore';
 
 export const AuthPage: React.FC = () => {
@@ -19,6 +19,7 @@ export const AuthPage: React.FC = () => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -164,15 +165,23 @@ export const AuthPage: React.FC = () => {
                 <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="auth-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={mode === 'register' ? 8 : 1}
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500"
+                  className="w-full pl-9 pr-10 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Skrýt heslo' : 'Zobrazit heslo'}
+                  className="p-1 rounded-md text-slate-500 hover:text-slate-200 absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

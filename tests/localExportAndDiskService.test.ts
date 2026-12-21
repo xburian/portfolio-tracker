@@ -137,6 +137,20 @@ describe('LocalExportService & LocalDiskStorageService', () => {
     expect(files['holdings.csv']).toContain('US Tech; Mega Cap');
     expect(files['accounts.csv']).toContain('"XTB CZK, Hlavní"');
     expect(files['closed_positions.csv']).toContain('YES');
+
+    const formulaDataset: PortfolioExportDataset = {
+      ...sampleDataset,
+      holdings: [
+        {
+          ...sampleDataset.holdings[0],
+          name: '=CMD|\' /C calc\'!A0',
+          tags: ['+SUM(1,1)', '-2+3', '@HYPERLINK("http://x")'],
+        },
+      ],
+    };
+    const formulaCsv = LocalExportService.buildAllCsvFiles(formulaDataset)['holdings.csv'];
+    expect(formulaCsv).toContain("'=CMD|' /C calc'!A0");
+    expect(formulaCsv).toContain("'+SUM(1,1); -2+3; @HYPERLINK");
   });
 
   it('builds a valid multi-sheet Excel (.xlsx) workbook', () => {

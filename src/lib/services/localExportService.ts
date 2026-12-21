@@ -17,9 +17,15 @@ export interface PortfolioExportDataset {
   cashLedger: CashLedgerTransaction[];
 }
 
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const PLAIN_NUMBER_RE = /^-?\d+(\.\d+)?$/;
+
 function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
-  const str = String(value);
+  let str = String(value);
+  if (typeof value === 'string' && FORMULA_PREFIX_RE.test(str) && !PLAIN_NUMBER_RE.test(str.trim())) {
+    str = `'${str}`;
+  }
   if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

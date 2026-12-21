@@ -8,11 +8,11 @@ export const REFRESH_TOKEN_EXPIRY_SECONDS = 7 * 24 * 60 * 60; // 7 days
 export const JWT_ISSUER = 'portfolio-tracker';
 export const JWT_AUDIENCE = 'portfolio-tracker-web';
 
-const DEV_FALLBACK_SECRET = 'dev-only-local-ephemeral-secret-not-for-production-use-2026';
+let ephemeralDevSecret: Uint8Array | null = null;
 const KNOWN_PLACEHOLDER_SECRETS = new Set([
   'portfolio-tracker-jwt-secret-key-dev-and-prod-2026',
   'your-secure-jwt-secret-key-change-in-production',
-  DEV_FALLBACK_SECRET,
+  'dev-only-local-ephemeral-secret-not-for-production-use-2026',
 ]);
 
 function isProductionRuntime(): boolean {
@@ -21,16 +21,19 @@ function isProductionRuntime(): boolean {
 
 export function getJwtSecretKey(): Uint8Array {
   const configured = process.env.JWT_SECRET?.trim();
-  if (process.env.VERCEL === '1') {
+  if (isProductionRuntime()) {
     if (!configured || configured.length < 32 || KNOWN_PLACEHOLDER_SECRETS.has(configured)) {
       throw new Error('JWT_SECRET must be configured with a unique >= 32 character secret in production');
     }
     return new TextEncoder().encode(configured);
   }
-  if (!configured && isProductionRuntime()) {
-    console.warn('[Auth] JWT_SECRET not set; using ephemeral fallback secret.');
+  if (configured) {
+    return new TextEncoder().encode(configured);
   }
-  return new TextEncoder().encode(configured || DEV_FALLBACK_SECRET);
+  if (!ephemeralDevSecret) {
+    ephemeralDevSecret = new Uint8Array(randomBytes(32));
+  }
+  return ephemeralDevSecret;
 }
 
 export class JwtService {

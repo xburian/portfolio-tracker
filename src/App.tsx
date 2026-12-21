@@ -228,7 +228,7 @@ export const App: React.FC = () => {
             >
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>Chyba ukládání do Redis databáze: {lastSyncError}</span>
+                <span>Chyba synchronizace dat: {lastSyncError}</span>
               </div>
               <button
                 type="button"
@@ -336,17 +336,19 @@ export const App: React.FC = () => {
                 <>
                   <MetricDeck summary={summary} onOpenCashManager={() => setCashModalOpen(true)} />
                   <FIREStatusBar onOpenRebalancer={() => setRebalancerOpen(true)} />
-                  <DailyChangeDeck />
-                  <Portfolio24hChart valuations={valuations} />
-                  <PerformanceMetricsCard valuations={valuations} />
-                  <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-                    <div className="xl:col-span-3 flex flex-col gap-4 min-w-0">
-                      <QuickFilterBar onOpenCashManager={() => setCashModalOpen(true)} />
-                      <HoldingsTable valuations={valuations} />
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+                    <div className="xl:col-span-8 min-w-0">
+                      <Portfolio24hChart valuations={valuations} />
                     </div>
-                    <div className="xl:col-span-1 min-w-0">
+                    <div className="xl:col-span-4 min-w-0">
                       <DonutAllocation valuations={valuations} />
                     </div>
+                  </div>
+                  <DailyChangeDeck />
+                  <PerformanceMetricsCard valuations={valuations} />
+                  <div className="flex flex-col gap-4 min-w-0">
+                    <QuickFilterBar onOpenCashManager={() => setCashModalOpen(true)} />
+                    <HoldingsTable valuations={valuations} />
                   </div>
                 </>
               )}

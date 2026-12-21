@@ -166,8 +166,12 @@ export class MemoryStorage implements StorageAdapter {
       .filter((k) => k.startsWith(this.prefix))
       .map((k) => k.slice(this.prefix.length));
     if (!pattern || pattern === '*') return unprefixed;
+    if (pattern.length > 256) {
+      return [];
+    }
 
-    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+    const collapsed = pattern.replace(/\*+/g, '*');
+    const escaped = collapsed.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
     const regex = new RegExp(`^${escaped}$`);
     return unprefixed.filter((k) => regex.test(k));
   }

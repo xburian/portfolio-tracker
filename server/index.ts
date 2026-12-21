@@ -111,7 +111,16 @@ async function sendWebResponse(webRes: Response, res: ServerResponse): Promise<v
 }
 
 function serveStaticFile(pathname: string, res: ServerResponse): boolean {
-  const safeRelative = decodeURIComponent(pathname).replace(/^\/+/, '');
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Malformed URL encoding' }));
+    return true;
+  }
+  const safeRelative = decodedPath.replace(/^\/+/, '');
   const candidatePath = resolve(DIST_ROOT, safeRelative);
 
   if (

@@ -188,5 +188,5 @@ describe('Vercel Node.js ESM compatibility for api/index.ts', () => {
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

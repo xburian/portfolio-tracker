@@ -121,6 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [accountOpen, setAccountOpen] = useState(false);
   const [localExportOpen, setLocalExportOpen] = useState(false);
   const [serviceMsg, setServiceMsg] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<'sample' | 'test' | 'clear' | null>(null);
 
   // Privacy hotkey 'P' (authenticated shell only, ignores inputs/modifiers)
   useEffect(() => {
@@ -476,7 +477,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
 
             {/* Správa dat Dropdown */}
-            <DropdownMenu.Root>
+            <DropdownMenu.Root onOpenChange={(open) => { if (!open) setPendingAction(null); }}>
               <SidebarTooltip enabled={isCompact} label="Správa dat & Servis">
                 <DropdownMenu.Trigger asChild>
                   <button
@@ -516,36 +517,57 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                   {sampleFilesAvailable && (
                     <DropdownMenu.Item
-                      onClick={async () => {
-                        if (confirm('Načíst lokální demo výpisy ze složky sample_data?')) {
-                          await resetAndReloadSampleFiles();
+                      onSelect={async (e) => {
+                        if (pendingAction !== 'sample') {
+                          e.preventDefault();
+                          setPendingAction('sample');
+                          return;
                         }
+                        setPendingAction(null);
+                        await resetAndReloadSampleFiles();
                       }}
-                      className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-amber-300 hover:bg-amber-950/30 cursor-pointer outline-none"
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs cursor-pointer outline-none ${
+                        pendingAction === 'sample'
+                          ? 'bg-amber-600/25 text-amber-200 font-semibold'
+                          : 'text-amber-300 hover:bg-amber-950/30'
+                      }`}
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Načíst lokální demo výpisy</span>
+                      <span>
+                        {pendingAction === 'sample'
+                          ? 'Klikněte znovu pro potvrzení'
+                          : 'Načíst lokální demo výpisy'}
+                      </span>
                     </DropdownMenu.Item>
                   )}
 
                   {(!isPersistentRedis || !sampleFilesAvailable) && (
                     <DropdownMenu.Item
-                      onClick={async () => {
-                        if (
-                          holdingsCount === 0 ||
-                          confirm('Nahradit data aktivního profilu sadou testovacích dat?')
-                        ) {
-                          const res = await loadTestData();
-                          setServiceMsg(
-                            `Vytvořena testovací data (${res.holdingsCount} pozic, ${res.accountsCount} účty)`
-                          );
-                          setTimeout(() => setServiceMsg(null), 4000);
+                      onSelect={async (e) => {
+                        if (holdingsCount > 0 && pendingAction !== 'test') {
+                          e.preventDefault();
+                          setPendingAction('test');
+                          return;
                         }
+                        setPendingAction(null);
+                        const res = await loadTestData();
+                        setServiceMsg(
+                          `Vytvořena testovací data (${res.holdingsCount} pozic, ${res.accountsCount} účty)`
+                        );
+                        setTimeout(() => setServiceMsg(null), 4000);
                       }}
-                      className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/30 cursor-pointer outline-none"
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs cursor-pointer outline-none ${
+                        pendingAction === 'test'
+                          ? 'bg-emerald-600/25 text-emerald-200 font-semibold'
+                          : 'text-emerald-300 hover:bg-emerald-950/30'
+                      }`}
                     >
                       <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Vytvořit testovací data</span>
+                      <span>
+                        {pendingAction === 'test'
+                          ? 'Nahradit data? Klikněte znovu'
+                          : 'Vytvořit testovací data'}
+                      </span>
                     </DropdownMenu.Item>
                   )}
 
@@ -553,15 +575,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <>
                       <DropdownMenu.Separator className="h-px bg-slate-800 my-1" />
                       <DropdownMenu.Item
-                        onClick={async () => {
-                          if (confirm('Opravdu smazat data aktivního profilu?')) {
-                            await clearAllData();
+                        onSelect={async (e) => {
+                          if (pendingAction !== 'clear') {
+                            e.preventDefault();
+                            setPendingAction('clear');
+                            return;
                           }
+                          setPendingAction(null);
+                          await clearAllData();
                         }}
-                        className="flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-rose-300 hover:bg-rose-950/30 cursor-pointer outline-none"
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs cursor-pointer outline-none ${
+                          pendingAction === 'clear'
+                            ? 'bg-rose-600/30 text-rose-100 font-semibold'
+                            : 'text-rose-300 hover:bg-rose-950/30'
+                        }`}
                       >
                         <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-                        <span>Vymazat data profilu</span>
+                        <span>
+                          {pendingAction === 'clear'
+                            ? 'Opravdu smazat? Klikněte znovu'
+                            : 'Vymazat data profilu'}
+                        </span>
                       </DropdownMenu.Item>
                     </>
                   )}
@@ -582,7 +616,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className={`flex items-center ${isCompact ? 'flex-col gap-1.5' : 'gap-1.5'}`}>
             <SidebarTooltip
               enabled={isCompact}
-              label={`${user?.name || 'Účet'} (${storageShortLabel}) • Nastavení účtu`}
+              label={`${user?.name || 'Účet'} (${storageShortLabel === 'MEM' ? 'Dočasná paměť' : storageShortLabel}) • Nastavení účtu`}
             >
               <button
                 type="button"

@@ -95,35 +95,34 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
             className="text-xl xl:text-2xl font-bold text-slate-100 tracking-tight"
           />
           <div className="mt-2.5">
-            {/* Split bar: Cost basis vs Gain */}
-            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden flex">
-              <div
-                style={{
-                  width: `${Math.min(
-                    100,
-                    summary.totalMarketValue > 0
-                      ? (summary.totalCostBasis / summary.totalMarketValue) * 100
-                      : 100
-                  )}%`,
-                }}
-                className="bg-indigo-500 h-full"
-              />
-              <div
-                style={{
-                  width: `${Math.max(
-                    0,
-                    summary.totalMarketValue > 0
-                      ? (summary.totalUnrealizedProfit / summary.totalMarketValue) * 100
-                      : 0
-                  )}%`,
-                }}
-                className="bg-emerald-400 h-full"
-              />
-            </div>
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-              <span>Vklad: {Math.round(summary.totalMarketValue > 0 ? (summary.totalCostBasis / summary.totalMarketValue) * 100 : 100)}%</span>
-              <span>Zisk: {Math.round(summary.totalMarketValue > 0 ? (summary.totalUnrealizedProfit / summary.totalMarketValue) * 100 : 0)}%</span>
-            </div>
+            {/* Split bar: Cost basis vs Gain / Loss */}
+            {(() => {
+              const isGain = summary.totalUnrealizedProfit >= 0;
+              const basisDenom = isGain ? summary.totalMarketValue : summary.totalCostBasis;
+              const rawCostPct = basisDenom > 0 ? (summary.totalCostBasis / basisDenom) * 100 : 100;
+              const costPct = Math.max(0, Math.min(100, isGain ? rawCostPct : 100 - Math.min(100, (Math.abs(summary.totalUnrealizedProfit) / basisDenom) * 100)));
+              const deltaPct = Math.max(0, Math.min(100, 100 - costPct));
+              return (
+                <>
+                  <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden flex">
+                    <div
+                      style={{ width: `${costPct}%` }}
+                      className="bg-indigo-500 h-full"
+                    />
+                    <div
+                      style={{ width: `${deltaPct}%` }}
+                      className={`${isGain ? 'bg-emerald-400' : 'bg-rose-400'} h-full`}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                    <span>{isGain ? 'Vklad' : 'Zůstatek'}: {Math.round(costPct)}%</span>
+                    <span className={isGain ? 'text-emerald-400/90' : 'text-rose-400/90'}>
+                      {isGain ? 'Zisk' : 'Ztráta'}: {isGain ? '+' : '-'}{Math.round(deltaPct)}%
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
@@ -142,7 +141,7 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
           <button
             onClick={onOpenCashManager}
             className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all hover:scale-105 active:scale-95 shrink-0 whitespace-nowrap"
-            title="Spravovat a upravit zůstatky hotovosti na účtech (CZK, USD, EUR)"
+            title="Spravovat a upravit zůstatky hotovosti na účtech (CZK, USD, EUR, GBP)"
           >
             <Coins className="w-3.5 h-3.5" />
             <span>Upravit</span>
@@ -156,17 +155,22 @@ export const MetricDeck: React.FC<MetricDeckProps> = ({ summary, onOpenCashManag
           <div className="flex flex-wrap items-center gap-1.5 mt-2 font-mono text-[10px]">
             {currencyTotals.CZK > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700/60">
-                {currencyTotals.CZK.toLocaleString('cs-CZ')} Kč
+                {currencyTotals.CZK.toLocaleString('cs-CZ', { maximumFractionDigits: 0 })} Kč
               </span>
             )}
             {currencyTotals.USD > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                ${currencyTotals.USD.toLocaleString('en-US', { minimumFractionDigits: 0 })}
+                ${currencyTotals.USD.toLocaleString('en-US', { maximumFractionDigits: 0 })}
               </span>
             )}
             {currencyTotals.EUR > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                {currencyTotals.EUR.toLocaleString('de-DE', { minimumFractionDigits: 0 })} €
+                {currencyTotals.EUR.toLocaleString('de-DE', { maximumFractionDigits: 0 })} €
+              </span>
+            )}
+            {currencyTotals.GBP > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-300 border border-violet-500/20">
+                £{currencyTotals.GBP.toLocaleString('en-GB', { maximumFractionDigits: 0 })}
               </span>
             )}
             {summary.totalCashValue === 0 && (
