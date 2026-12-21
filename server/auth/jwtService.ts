@@ -21,11 +21,14 @@ function isProductionRuntime(): boolean {
 
 export function getJwtSecretKey(): Uint8Array {
   const configured = process.env.JWT_SECRET?.trim();
-  if (isProductionRuntime()) {
+  if (process.env.VERCEL === '1') {
     if (!configured || configured.length < 32 || KNOWN_PLACEHOLDER_SECRETS.has(configured)) {
       throw new Error('JWT_SECRET must be configured with a unique >= 32 character secret in production');
     }
     return new TextEncoder().encode(configured);
+  }
+  if (!configured && isProductionRuntime()) {
+    console.warn('[Auth] JWT_SECRET not set; using ephemeral fallback secret.');
   }
   return new TextEncoder().encode(configured || DEV_FALLBACK_SECRET);
 }

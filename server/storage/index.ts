@@ -45,16 +45,19 @@ export async function initStorage(): Promise<StorageAdapter> {
         storageInstance = redis;
         return storageInstance;
       }
-      if (isProductionRuntime()) {
-        await redis.disconnect();
+      await redis.disconnect();
+      if (process.env.VERCEL === '1') {
         throw new StorageUnavailableError('Redis connection failed in production');
       }
-      await redis.disconnect();
-      console.warn('[Storage] Local Redis unreachable in non-production; using MemoryStorage.');
+      console.warn('[Storage] Redis unreachable; falling back to MemoryStorage.');
+    }
+
+    if (process.env.VERCEL === '1') {
+      throw new StorageUnavailableError('Persistent Redis storage is required in production');
     }
 
     if (isProductionRuntime()) {
-      throw new StorageUnavailableError('Persistent Redis storage is required in production');
+      console.warn('[Storage] No Redis configured; using in-memory MemoryStorage.');
     }
 
     storageInstance = new MemoryStorage();

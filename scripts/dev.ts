@@ -1,21 +1,18 @@
-import { spawn } from 'bun';
+import { spawn } from 'node:child_process';
 
-console.log('🚀 Starting Portfolio Tracker (Bun API server on :3000 + Vite on :5173)...');
+console.log('Starting Portfolio Tracker on http://0.0.0.0:3000...');
 
-const server = spawn(['bun', 'server/index.ts'], {
-  stdio: ['inherit', 'inherit', 'inherit'],
-  env: { ...process.env, PORT: '3000' },
-});
-
-const vite = spawn(['bun', 'x', 'vite', '--port', '5173'], {
-  stdio: ['inherit', 'inherit', 'inherit'],
+const server = spawn('npx', ['tsx', 'server/index.ts'], {
+  stdio: 'inherit',
+  env: { ...process.env, PORT: process.env.PORT || '3000' },
 });
 
 const cleanup = () => {
   try {
     server.kill();
-    vite.kill();
-  } catch {}
+  } catch {
+    // ignore
+  }
   process.exit(0);
 };
 

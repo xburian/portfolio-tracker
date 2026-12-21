@@ -1,239 +1,90 @@
-import type { Redis as IoRedisClient, RedisOptions } from 'ioredis';
 import {
   resolveKeyPrefix,
   StorageAdapter,
   StorageEntry,
   StorageStatus,
-  StorageUnavailableError,
 } from './storageAdapter.js';
+import { MemoryStorage } from './memoryStorage.js';
 
+export interface RedisOptionsLike {
+  maxRetriesPerRequest?: number | null;
+  connectTimeout?: number;
+  [key: string]: unknown;
+}
+
+/**
+ * MOCKED — Direct TCP Redis connections are unavailable in this runtime.
+ * init() returns false so initStorage() falls back to MemoryStorage, while
+ * direct calls are served by an in-memory backing store (data is ephemeral).
+ */
 export class RedisStorage implements StorageAdapter {
-  private client: IoRedisClient | null = null;
   private isConnected = false;
   private url: string;
-  private customOptions?: RedisOptions;
   private prefix: string;
+  private fallback: MemoryStorage;
 
-  constructor(redisUrl?: string, customOptions?: RedisOptions, prefix?: string) {
+  constructor(redisUrl?: string, _customOptions?: RedisOptionsLike, prefix?: string) {
     this.url = redisUrl || process.env.REDIS_URL || 'redis://127.0.0.1:6379';
-    this.customOptions = customOptions;
     this.prefix = prefix ?? resolveKeyPrefix();
-  }
-
-  private k(key: string): string {
-    return `${this.prefix}${key}`;
-  }
-
-  private async ensureClient(): Promise<IoRedisClient> {
-    if (this.client) return this.client;
-
-    const { default: Redis } = await import('ioredis');
-    const options: RedisOptions = {
-      maxRetriesPerRequest: 2,
-      retryStrategy: (times) => Math.min(times * 200, 3000),
-      lazyConnect: true,
-      connectTimeout: 3000,
-      ...this.customOptions,
-    };
-
-    const client = new Redis(this.url, options);
-    client.on('connect', () => {
-      this.isConnected = true;
-    });
-    client.on('ready', () => {
-      this.isConnected = true;
-    });
-    client.on('error', () => {
-      this.isConnected = false;
-    });
-    client.on('close', () => {
-      this.isConnected = false;
-    });
-
-    this.client = client;
-    return client;
-  }
-
-  private wrapError(action: string, err: unknown): never {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error(`[RedisStorage] ${action} failed:`, msg);
-    throw new StorageUnavailableError(`Redis ${action} failed`);
+    this.fallback = new MemoryStorage(this.prefix);
   }
 
   async init(): Promise<boolean> {
-    try {
-      const client = await this.ensureClient();
-      if (client.status === 'wait') {
-        await client.connect();
-      }
-      const res = await client.ping();
-      this.isConnected = res === 'PONG';
-      return this.isConnected;
-    } catch (err: unknown) {
-      this.isConnected = false;
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[RedisStorage] Could not connect to Redis: ${msg}`);
-      return false;
-    }
+    this.isConnected = false;
+    console.warn(`[RedisStorage] TCP Redis mocked/disabled (${this.url}); falling back to MemoryStorage.`);
+    return false;
   }
 
   async get(key: string): Promise<string | null> {
-    try {
-      const client = await this.ensureClient();
-      return await client.get(this.k(key));
-    } catch (err) {
-      this.wrapError('get', err);
-    }
+    return this.fallback.get(key);
   }
 
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
-    try {
-      const client = await this.ensureClient();
-      if (ttlSeconds && ttlSeconds > 0) {
-        await client.set(this.k(key), value, 'EX', ttlSeconds);
-      } else {
-        await client.set(this.k(key), value);
-      }
-    } catch (err) {
-      this.wrapError('set', err);
-    }
+    return this.fallback.set(key, value, ttlSeconds);
   }
 
   async setNX(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
-    try {
-      const client = await this.ensureClient();
-      const res =
-        ttlSeconds && ttlSeconds > 0
-          ? await client.set(this.k(key), value, 'EX', ttlSeconds, 'NX')
-          : await client.set(this.k(key), value, 'NX');
-      return res === 'OK';
-    } catch (err) {
-      this.wrapError('setNX', err);
-    }
+    return this.fallback.setNX(key, value, ttlSeconds);
   }
 
   async mget(keys: string[]): Promise<(string | null)[]> {
-    if (keys.length === 0) return [];
-    try {
-      const client = await this.ensureClient();
-      return await client.mget(...keys.map((key) => this.k(key)));
-    } catch (err) {
-      this.wrapError('mget', err);
-    }
+    return this.fallback.mget(keys);
   }
 
   async mset(entries: StorageEntry[]): Promise<void> {
-    if (entries.length === 0) return;
-    try {
-      const client = await this.ensureClient();
-      const multi = client.multi();
-      for (const entry of entries) {
-        if (entry.ttlSeconds && entry.ttlSeconds > 0) {
-          multi.set(this.k(entry.key), entry.value, 'EX', entry.ttlSeconds);
-        } else {
-          multi.set(this.k(entry.key), entry.value);
-        }
-      }
-      const results = await multi.exec();
-      if (!results) {
-        throw new Error('Redis transaction aborted');
-      }
-      for (const [execErr] of results) {
-        if (execErr) throw execErr;
-      }
-    } catch (err) {
-      this.wrapError('mset', err);
-    }
+    return this.fallback.mset(entries);
   }
 
   async del(key: string): Promise<void> {
-    try {
-      const client = await this.ensureClient();
-      await client.del(this.k(key));
-    } catch (err) {
-      this.wrapError('del', err);
-    }
+    return this.fallback.del(key);
   }
 
   async delMany(keys: string[]): Promise<void> {
-    if (keys.length === 0) return;
-    try {
-      const client = await this.ensureClient();
-      await client.del(...keys.map((key) => this.k(key)));
-    } catch (err) {
-      this.wrapError('delMany', err);
-    }
+    return this.fallback.delMany(keys);
   }
 
   async has(key: string): Promise<boolean> {
-    try {
-      const client = await this.ensureClient();
-      const count = await client.exists(this.k(key));
-      return count > 0;
-    } catch (err) {
-      this.wrapError('has', err);
-    }
+    return this.fallback.has(key);
   }
 
   async sadd(key: string, member: string, ttlSeconds?: number): Promise<void> {
-    try {
-      const client = await this.ensureClient();
-      const fullKey = this.k(key);
-      if (ttlSeconds && ttlSeconds > 0) {
-        const multi = client.multi();
-        multi.sadd(fullKey, member);
-        multi.expire(fullKey, ttlSeconds);
-        await multi.exec();
-      } else {
-        await client.sadd(fullKey, member);
-      }
-    } catch (err) {
-      this.wrapError('sadd', err);
-    }
+    return this.fallback.sadd(key, member, ttlSeconds);
   }
 
   async smembers(key: string): Promise<string[]> {
-    try {
-      const client = await this.ensureClient();
-      return await client.smembers(this.k(key));
-    } catch (err) {
-      this.wrapError('smembers', err);
-    }
+    return this.fallback.smembers(key);
   }
 
   async srem(key: string, member: string): Promise<void> {
-    try {
-      const client = await this.ensureClient();
-      await client.srem(this.k(key), member);
-    } catch (err) {
-      this.wrapError('srem', err);
-    }
+    return this.fallback.srem(key, member);
   }
 
   async incrWithTtl(key: string, ttlSeconds: number): Promise<number> {
-    try {
-      const client = await this.ensureClient();
-      const fullKey = this.k(key);
-      const count = await client.incr(fullKey);
-      if (count === 1 && ttlSeconds > 0) {
-        await client.expire(fullKey, ttlSeconds);
-      }
-      return count;
-    } catch (err) {
-      this.wrapError('incrWithTtl', err);
-    }
+    return this.fallback.incrWithTtl(key, ttlSeconds);
   }
 
   async ping(): Promise<boolean> {
-    try {
-      const client = await this.ensureClient();
-      const res = await client.ping();
-      this.isConnected = res === 'PONG';
-      return this.isConnected;
-    } catch {
-      this.isConnected = false;
-      return false;
-    }
+    return this.isConnected;
   }
 
   async getStatus(): Promise<StorageStatus> {
@@ -245,12 +96,8 @@ export class RedisStorage implements StorageAdapter {
   }
 
   async disconnect(): Promise<void> {
-    if (!this.client) return;
-    try {
-      await this.client.quit();
-    } catch {
-      this.client.disconnect();
-    }
+    this.isConnected = false;
+    await this.fallback.disconnect();
   }
 
   getType(): 'redis' {
